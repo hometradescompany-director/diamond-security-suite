@@ -1,0 +1,224 @@
+{
+  "artifact": "Diamond Security Suite bounded source transfer",
+  "sourceProject": {
+    "displayName": "Atlas Project",
+    "projectId": "d387b620-9214-499c-9e87-1890a12131ad",
+    "commit": "5a1c032e815b9a461cea79d0148fc37d863e2ad0"
+  },
+  "destinationProject": "Diamond Shield Suite / Diamond Security Suite",
+  "capturedDate": "2026-09-10",
+  "exactCaptureTimestamp": "not_recorded",
+  "fileCount": 51,
+  "standing": {
+    "seed.diamond-bounded-interface": "established",
+    "seed.diamond-runtime-expansion": "deferred / no_runtime"
+  },
+  "scope": "Bounded Diamond implementation, UI/routes, tests, seed/rehearsal standing records, federation declaration, and directly relevant reconciliation documentation.",
+  "exclusions": "No secrets, environment files, database data, credentials, or unrelated Atlas modules.",
+  "files": [
+    {
+      "sha256": "848d4b432dd60bf17efb13da0966b895d7156685ac7d857b39f54f0c0d24945f",
+      "path": "docs/integration/deferred-seed-register-2026-09-08.md"
+    },
+    {
+      "sha256": "4f1407f3ddd54130e0bab5b50edca1d5a28ebb852957812f58e53cf11dbac77b",
+      "path": "docs/integration/diamond-state-reconciliation-2026-09-10.md"
+    },
+    {
+      "sha256": "a3756c3e8dc1e35c7e8fb72c08da72408c4956c2d835f016c0feb35089c2dd72",
+      "path": "mem/features/deferred-atlas-scope.md"
+    },
+    {
+      "sha256": "b1d5b7ca077544b7c80e0ba9a7a9d127bab01cb22120c281ad0c163f93caaf28",
+      "path": "mem/features/diamond-identity-split.md"
+    },
+    {
+      "sha256": "1869e52fbbc682c0c181fbe9b181d24dbfe8fb8b6881aecf222a3467bcad2900",
+      "path": "mem/features/diamond-security-seed.md"
+    },
+    {
+      "sha256": "44e7e6379fb99adcdbff4e7992b8a825ef56f8f20a8d21aacf46dca027a0f14a",
+      "path": "mem/index.md"
+    },
+    {
+      "sha256": "3a6bebfbe4cbb8facc13e5f1a1323c80f9e2d449ab9089c282a1e6505735b638",
+      "path": "src/components/diamond/LiveRunStream.tsx"
+    },
+    {
+      "sha256": "ad64e81ecc4ea1249f9c8b627ef93f419d245ce967e2728e93e88ff832950a68",
+      "path": "src/modules/diamond/DOCTRINE.md"
+    },
+    {
+      "sha256": "19eb191cbf9cef970d85130a5072f3d09b0ae58ea95ac20aad7e5e7f84cf23a5",
+      "path": "src/modules/diamond/__tests__/approvals.test.ts"
+    },
+    {
+      "sha256": "a16124b927146b105dcf627504e417393587168aa1f095c8ade84bf7d30f84c6",
+      "path": "src/modules/diamond/__tests__/guardian.test.ts"
+    },
+    {
+      "sha256": "01eac24d5b3693fe50744c33595ae7bbcac58f43a86b599787730a1feec5ff5f",
+      "path": "src/modules/diamond/__tests__/implementation-receipt.test.ts"
+    },
+    {
+      "sha256": "088ea50fad4bf71914cd6213e240b1e238d33e8a1406a3ef477a10c6e0315278",
+      "path": "src/modules/diamond/__tests__/roles.test.ts"
+    },
+    {
+      "sha256": "bb47e76a95756618c09c73db6a0874b3e21890945ab89afd1a1a7497b72e3964",
+      "path": "src/modules/diamond/__tests__/run-diff.test.ts"
+    },
+    {
+      "sha256": "57adc527a69183f14d0df0a03ae21e15e66c74ea964b9296bad3f4669df11cb9",
+      "path": "src/modules/diamond/hooks/useDiamondRunStream.ts"
+    },
+    {
+      "sha256": "c0a649b310415dd2918c3796cea06191686b88de67371b21ef7b116db6e72061",
+      "path": "src/modules/diamond/index.ts"
+    },
+    {
+      "sha256": "017eb50c53c8d065dfdd87df419b9da181c88b3c590480b70a9cc73ad88e27fc",
+      "path": "src/modules/diamond/lib/approvals.ts"
+    },
+    {
+      "sha256": "ffb04c55ebbf7d4d2804d7a21e7e318f1cd2c05d5544929cf4b67a8cdc93e275",
+      "path": "src/modules/diamond/lib/diamond.functions.ts"
+    },
+    {
+      "sha256": "24114514837e5955a9a4224c630c37e1f9f81869b18a70bcb89ffe7c2e02e382",
+      "path": "src/modules/diamond/lib/diamond.server.ts"
+    },
+    {
+      "sha256": "a5e3802c18ae157ebcba565a30cbd25237d88ebe08b90c6da1e844314fb78284",
+      "path": "src/modules/diamond/lib/envelope.ts"
+    },
+    {
+      "sha256": "825d30ddf2cd16a3f601d486a26f4c148a64be5cc16f4f1b9a2decaaef5ba374",
+      "path": "src/modules/diamond/lib/executor.ts"
+    },
+    {
+      "sha256": "f25c488d281af9dd6beedc0cdcf48c4dd03b5e46231445ccaabcf49d755aeb8f",
+      "path": "src/modules/diamond/lib/findings.ts"
+    },
+    {
+      "sha256": "6fe5066ea661dfa445c40b7cf4d4c4247e08a129947216f965e0e26ea41c4bfc",
+      "path": "src/modules/diamond/lib/guardian.ts"
+    },
+    {
+      "sha256": "4a35c1fbcdf22fd6e875c8329fba8fbf92a2dd15f2de938f4965c820ad3e8d95",
+      "path": "src/modules/diamond/lib/implementation-receipt.ts"
+    },
+    {
+      "sha256": "ba0a187cc2131afe91bae980440ee86c144242b9cfc37a2ba171c2e7bb99aa6d",
+      "path": "src/modules/diamond/lib/notifications.server.ts"
+    },
+    {
+      "sha256": "549d92cd4874eb5e5ab38a87cdaddad293544d0f5b2f8a9b228754c358f2fb3c",
+      "path": "src/modules/diamond/lib/notifications.ts"
+    },
+    {
+      "sha256": "ee96edb26ce33e42a7ddc10785cbbe3ebe2cb55b0b05af4c8fee878b2137245f",
+      "path": "src/modules/diamond/lib/probes.ts"
+    },
+    {
+      "sha256": "fb4b2111bc1f7ed8b15bc025ea574f8642a443f0f0b15a5d41f6e975004eb7ec",
+      "path": "src/modules/diamond/lib/report.ts"
+    },
+    {
+      "sha256": "cfc4616d54221d2ff2aa682855257145420377de274b9904f4c05a18c34f550a",
+      "path": "src/modules/diamond/lib/roles.ts"
+    },
+    {
+      "sha256": "c81ec3792b45170178ead8f6e8718ccbd2a1c88d6dd2f88907d0fb0ab0e9b59a",
+      "path": "src/modules/diamond/lib/run-diff.ts"
+    },
+    {
+      "sha256": "c673d0b8fc8ec78a2ffddf4394cf11fc93288ef324437c28692213a0bb223d75",
+      "path": "src/modules/diamond/lib/scope.ts"
+    },
+    {
+      "sha256": "192f98b12c2e9f2a975e9479037aff557b889f3bc489735792858e8f4791cbbf",
+      "path": "src/modules/diamond/lib/self-assessment.ts"
+    },
+    {
+      "sha256": "a6c37cdecfd251c086363984379e36b3f554cb2c98ca2d0527ab4d88bbe974e7",
+      "path": "src/modules/diamond/types.ts"
+    },
+    {
+      "sha256": "13b755ac4943bd43e37eec245a530ab624b5af3c5154f9d695fc3bc707df5290",
+      "path": "src/modules/holonarchy/__tests__/identity-register.test.ts"
+    },
+    {
+      "sha256": "0b341915c884e285fe155277d0b0e0e5483dd51946693d9710c9f3d24c1c328b",
+      "path": "src/modules/holonarchy/__tests__/seed-register.test.ts"
+    },
+    {
+      "sha256": "a84562e1f465dd4fa11957493688c1dd6db920d9937c8666077f22899f7a77c8",
+      "path": "src/modules/holonarchy/rehearsal/hard-stops.ts"
+    },
+    {
+      "sha256": "39b49465a117b02699a98d6f3200e2ebcadbb4e102a275e8924255ed8ddd3616",
+      "path": "src/modules/holonarchy/seeds/coverage.ts"
+    },
+    {
+      "sha256": "6021dc7ff31352794b5a183a14fdde5119f522ba5c25f686ab6903a97f5c6e9d",
+      "path": "src/modules/holonarchy/seeds/identities.ts"
+    },
+    {
+      "sha256": "c6d2bebaac51fa818cc7e0e22a1c97cbad17160fdb541707a75d96f42bca3cec",
+      "path": "src/modules/holonarchy/seeds/index.ts"
+    },
+    {
+      "sha256": "8d7a4d255644b91b4cdb76e281bad208c010182f7c88e98d7384411a3adae798",
+      "path": "src/modules/holonarchy/seeds/promotions.ts"
+    },
+    {
+      "sha256": "a762446b101241fb8ddf777d3725cfeb2681e8e4f33efaa3585556021647c156",
+      "path": "src/modules/holonarchy/seeds/register.ts"
+    },
+    {
+      "sha256": "b4af18d032f2b9f11eb676f3de4b60d59ef4bb9b6ff491f9582fd3c5ac6a2c9e",
+      "path": "src/modules/holonarchy/seeds/types.ts"
+    },
+    {
+      "sha256": "97e44d8d48f0f5cc5209028e6f51410287433f1d3b7f3785e6a9e99ce89b2b45",
+      "path": "src/modules/software/__tests__/federation-registry.test.ts"
+    },
+    {
+      "sha256": "7d4959df0db094c5fb875b00cb7f62f52ef5cb28b263b8cfd6a93977ffd5f8eb",
+      "path": "src/modules/software/federation.ts"
+    },
+    {
+      "sha256": "3ce67d3232fbb4ac54597181410614c40a56c235a015df298461287989d654d0",
+      "path": "src/routes/_app.more.diamond.diff.$baselineRunId.$retestRunId.tsx"
+    },
+    {
+      "sha256": "b4a2b7cc7a696de9a31cc62d8a2d0c1452e0b4b894f05aae89addedab6ab7697",
+      "path": "src/routes/_app.more.diamond.index.tsx"
+    },
+    {
+      "sha256": "b43c25983db8be311d6446de1b47f3c4264c31b165cf235a429a10f2e538885e",
+      "path": "src/routes/_app.more.diamond.notifications.tsx"
+    },
+    {
+      "sha256": "13a36571ce323eedf7c58b1f3d5fcda9aed4833eeaafccb185a820f35196db28",
+      "path": "src/routes/_app.more.diamond.operator.tsx"
+    },
+    {
+      "sha256": "c59cfe4b6a9c51e1331fdccd1d9f5ff1f573e44b357be30aed67486876e2780d",
+      "path": "src/routes/_app.more.diamond.receipt.tsx"
+    },
+    {
+      "sha256": "fb2b9e9211832d2766414d642dedbfbdda2e1e1522010ba8f66b6ee47a8c1357",
+      "path": "src/routes/_app.more.diamond.report.tsx"
+    },
+    {
+      "sha256": "120abb02082904d73461fab9a4e1579df496ad51ca658671e6ba3464553f9358",
+      "path": "src/routes/_app.more.diamond.runs.$runId.tsx"
+    },
+    {
+      "sha256": "10096e53d3df2086ae9884edb6a494fac3cbd70e2af101d4a8e2113513c85323",
+      "path": "src/routes/_app.more.diamond.tsx"
+    }
+  ]
+}
