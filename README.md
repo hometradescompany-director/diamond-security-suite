@@ -60,6 +60,30 @@ manifest file hashes verified on arrival. Import is not promotion:
 `seed.diamond-bounded-interface` remains established and
 `seed.diamond-runtime-expansion` remains deferred with no runtime authority.
 
+## Atlas federation boundary
+
+Diamond Security Suite is independently versioned from
+[Atlas](https://github.com/hometradescompany-director/atlas). Atlas is the
+constitutional shield; Diamond is the bounded defensive range. Neither
+repository becomes the other's hidden subsystem.
+
+| Question | Atlas | Diamond Security Suite |
+| --- | --- | --- |
+| Owns | identities, permissions, scope, canonical events, relationships, evidence and stewardship | the closed defensive catalogue, campaign execution, invocation records, findings, receipts and remediation verification |
+| Knows | the governed system record and the authority granted | only the scoped target and capability references supplied for an accepted, unexpired authorisation |
+| Emits | bounded authorisations and governed decisions | attributable findings, refusals and replayable receipts |
+| Maintains | canonical relationships and event history | execution-to-authorisation, finding-to-evidence and remediation-to-verification links |
+
+The boundary is fail-closed: Diamond may not infer missing permission, broaden a
+target, write directly into Atlas's canonical history or promote
+`seed.diamond-runtime-expansion`. Future OpenAI, Claude, Google or local-model
+adapters are replaceable operators behind this same authority gate; model
+selection never enlarges scope.
+
+A future connection must be a documented, versioned federation contract. It
+must exchange opaque references and attributable receipts, not duplicate
+registries, shared mutable storage, secrets or unnecessary personal data.
+
 ## Documentation
 
 - [Constitutional boundary](docs/constitutional-boundary.md)
