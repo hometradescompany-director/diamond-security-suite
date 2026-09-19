@@ -115,6 +115,8 @@ function OperationsPage() {
                 parameters['ecosystem'] = String(form.get("ecosystem"));
                 parameters['packageName'] = String(form.get("packageName"));
                 parameters['packageVersion'] = String(form.get("packageVersion"));
+              } else if (operation.id === "intelligence.enrich_cve") {
+                parameters['cve'] = String(form.get("cve"));
               } else if (operation.id === "signature.scan_text") {
                 parameters['subject'] = String(form.get("subject"));
                 parameters['content'] = String(form.get("content"));
@@ -177,6 +179,17 @@ function OperationsPage() {
                 <Field label="Version">
                   <input name="packageVersion" required placeholder="4.17.20" className={inputClass} />
                 </Field>
+              </>
+            ) : null}
+
+            {operation.id === "intelligence.enrich_cve" ? (
+              <>
+                <Field label="CVE identifier">
+                  <input name="cve" required placeholder="CVE-2024-12345" className={inputClass} />
+                </Field>
+                <p className="rounded-sm border border-dashed border-border p-3 text-xs leading-relaxed text-muted-foreground">
+                  Read-only correlation across registered public intelligence providers. No request is sent to the target.
+                </p>
               </>
             ) : null}
 
