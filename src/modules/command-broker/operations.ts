@@ -57,6 +57,23 @@ export const OPERATIONS: readonly OperationDefinition[] = [
     }),
   },
   {
+    id: "intelligence.enrich_cve",
+    label: "Enrich a CVE with public security intelligence",
+    description:
+      "Correlates one CVE across fixed read-only public intelligence providers. It sends no request to the authorised target and cannot widen target scope.",
+    blastRadius: "read_only_remote",
+    reachesNetwork: true,
+    maxSwordTierRank: 0,
+    defaultRateLimitPerHour: 60,
+    schema: z.object({
+      cve: z
+        .string()
+        .trim()
+        .toUpperCase()
+        .regex(/^CVE-\d{4}-\d{4,}$/i, "Expected a CVE identifier such as CVE-2024-12345"),
+    }),
+  },
+  {
     id: "signature.scan_text",
     label: "Scan supplied text against inert signatures",
     description:
