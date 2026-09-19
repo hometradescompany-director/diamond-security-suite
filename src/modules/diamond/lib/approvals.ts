@@ -93,25 +93,31 @@ export function approvalStanding(row: ApprovalRow, nowMs = Date.now()): "active"
 /** The one approval, if any, that authorises this tier on this target now. */
 export function activeApproval(
   rows: readonly ApprovalRow[],
-  opts: { tier: string; targetId?: string | null; nowMs?: number },
+  opts: { tier: string; targetId: string; runId: string; nowMs?: number },
 ): ApprovalRow | null {
   const now = opts.nowMs ?? Date.now();
   const matches = rows.filter(
     (r) =>
       r.tier === opts.tier &&
       approvalStanding(r, now) === "active" &&
-      (!opts.targetId || !r.target_id || r.target_id === opts.targetId),
+      r.target_id === opts.targetId &&
+      r.run_id === opts.runId,
   );
   // A lower-tier approval never authorises a higher tier, so no widening here.
   return matches.sort((a, b) => Date.parse(a.expires_at) - Date.parse(b.expires_at))[0] ?? null;
 }
 
-export function toTierApproval(row: ApprovalRow, runId: string): TierApproval {
+export function toTierApproval(row: ApprovalRow): TierApproval {
+  if (!row.run_id || !row.target_id) {
+    throw new Error("A tier approval must be bound to both a run and a target before use.");
+  }
   return {
-    runId,
+    runId: row.run_id,
+    targetId: row.target_id,
     tier: row.tier as ConsequenceTier,
     approvedByUserId: row.approved_by,
     approvedAt: row.created_at,
+    expiresAt: row.expires_at,
     reason: row.reason,
     ...(row.confirmation_phrase ? { confirmationPhrase: row.confirmation_phrase } : {}),
   };
