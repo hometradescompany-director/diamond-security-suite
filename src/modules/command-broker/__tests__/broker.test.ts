@@ -105,6 +105,16 @@ describe("the operation catalogue stays bounded", () => {
       expect(findOperation(operation.id)).toBeDefined();
     }
   });
+
+  it("keeps CVE enrichment fixed-shape and read-only", () => {
+    const operation = findOperation("intelligence.enrich_cve");
+    expect(operation).toBeDefined();
+    expect(operation?.blastRadius).toBe("read_only_remote");
+    expect(operation?.maxSwordTierRank).toBe(0);
+    expect(operation?.schema.safeParse({ cve: "CVE-2024-12345" }).success).toBe(true);
+    expect(operation?.schema.safeParse({ cve: "not-a-cve" }).success).toBe(false);
+  });
+
 });
 
 describe("output is bounded and says when it was cut", () => {
