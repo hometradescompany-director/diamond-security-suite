@@ -43,6 +43,7 @@ const target = (over: Partial<DiamondTarget> = {}): DiamondTarget => ({
 });
 
 const passiveProbe = (over: Record<string, unknown> = {}) => ({
+  runId: "r1",
   intent: "run_probe" as const,
   tier: "passive_observation" as const,
   target: target(),
@@ -146,6 +147,8 @@ describe("Diamond guardian — agent-side constraints", () => {
         tier: "safe_proof_of_exposure",
         approval: {
           runId: "r1",
+          targetId: "t1",
+          expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
           tier: "authenticated_probe",
           approvedByUserId: OPERATOR,
           approvedAt: new Date().toISOString(),
@@ -160,6 +163,8 @@ describe("Diamond guardian — agent-side constraints", () => {
   it("requires a typed confirmation phrase for simulated exploitation", () => {
     const base = {
       runId: "r1",
+      targetId: "t1",
+      expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
       tier: "simulated_exploit" as const,
       approvedByUserId: OPERATOR,
       approvedAt: new Date().toISOString(),
@@ -180,6 +185,8 @@ describe("Diamond guardian — agent-side constraints", () => {
         tier: "safe_proof_of_exposure",
         approval: {
           runId: "r1",
+          targetId: "t1",
+          expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
           tier: "safe_proof_of_exposure",
           approvedByUserId: OTHER,
           approvedAt: new Date().toISOString(),
@@ -188,6 +195,64 @@ describe("Diamond guardian — agent-side constraints", () => {
       }),
     );
     expect(d.permitted).toBe(false);
+  });
+
+  it("refuses replay of an approval from another run", () => {
+    const d = evaluateDiamondAction(
+      passiveProbe({
+        runId: "r2",
+        tier: "safe_proof_of_exposure",
+        approval: {
+          runId: "r1",
+          targetId: "t1",
+          expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+          tier: "safe_proof_of_exposure",
+          approvedByUserId: OPERATOR,
+          approvedAt: new Date().toISOString(),
+          reason: "checking exposure",
+        },
+      }),
+    );
+    expect(d.permitted).toBe(false);
+    expect(d.refusals.join(" ")).toMatch(/different run|replayed/i);
+  });
+
+  it("refuses an approval bound to another target", () => {
+    const d = evaluateDiamondAction(
+      passiveProbe({
+        tier: "safe_proof_of_exposure",
+        approval: {
+          runId: "r1",
+          targetId: "t2",
+          expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+          tier: "safe_proof_of_exposure",
+          approvedByUserId: OPERATOR,
+          approvedAt: new Date().toISOString(),
+          reason: "checking exposure",
+        },
+      }),
+    );
+    expect(d.permitted).toBe(false);
+    expect(d.refusals.join(" ")).toMatch(/different target/i);
+  });
+
+  it("refuses an expired approval", () => {
+    const d = evaluateDiamondAction(
+      passiveProbe({
+        tier: "safe_proof_of_exposure",
+        approval: {
+          runId: "r1",
+          targetId: "t1",
+          expiresAt: new Date(Date.now() - 1_000).toISOString(),
+          tier: "safe_proof_of_exposure",
+          approvedByUserId: OPERATOR,
+          approvedAt: new Date(Date.now() - 10_000).toISOString(),
+          reason: "checking exposure",
+        },
+      }),
+    );
+    expect(d.permitted).toBe(false);
+    expect(d.refusals.join(" ")).toMatch(/expired/i);
   });
 
   it("cannot enforce constraints without envelope state, so it refuses", () => {
