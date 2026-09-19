@@ -12,6 +12,7 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { admit, boundOutput } from "@/modules/command-broker/broker";
+import { enrichCve, type IntelligenceResult } from "@/modules/intelligence";
 import { rowToTarget } from "./authority.functions";
 
 const invokeSchema = z.object({
@@ -181,6 +182,59 @@ export const invokeOperation = createServerFn({ method: "POST" })
               ? "The advisory source answered with no matching advisories for this exact version. That is an answer, not a guarantee."
               : `Recorded ${result.vulnerabilities.length} advisories and ${recordedFindings} findings.`;
         }
+      } else if (decision.operation.id === "intelligence.enrich_cve") {
+        const params = decision.parameters as { cve: string };
+        const bundle = await enrichCve(params.cve);
+        const providerResults = [
+          bundle.epss,
+          bundle.kev,
+          bundle.nvd,
+          bundle.github,
+        ] as const;
+
+        for (const provider of providerResults) {
+          if (!provider.ok) {
+            await context.supabase.from("typed_absences").insert({
+              subject: `intelligence:${bundle.cve}:${provider.source}`,
+              absence_kind: provider.kind,
+              note: provider.reason,
+            });
+            notes.push(`${provider.source}: unavailable (${provider.kind}).`);
+            continue;
+          }
+
+          await context.supabase.from("evidence_records").insert({
+            finding_id: null,
+            evidence_kind: "public_security_intelligence",
+            source: provider.source,
+            retrieved_at: provider.retrievedAt,
+            detail: {
+              cve: bundle.cve,
+              value: provider.value,
+              standing: provider.value === null ? "no_record_returned" : "provider_record_returned",
+            },
+          });
+        }
+
+        const epss = bundle.epss.ok ? bundle.epss.value : null;
+        const kev = bundle.kev.ok ? bundle.kev.value : null;
+        const nvd = bundle.nvd.ok ? bundle.nvd.value : null;
+        const github = bundle.github.ok ? bundle.github.value : null;
+        const available = providerResults.filter((provider) => provider.ok).length;
+
+        summary = [
+          `Enriched ${bundle.cve} from ${available}/4 configured intelligence providers.`,
+          kev ? "CISA KEV lists this CVE as known exploited." : "No CISA KEV record was returned.",
+          epss ? `EPSS probability ${(epss.epss * 100).toFixed(2)}% (percentile ${(epss.percentile * 100).toFixed(2)}%).` : "No EPSS record was returned.",
+          nvd?.cvssBaseScore !== null && nvd?.cvssBaseScore !== undefined
+            ? `NVD CVSS ${nvd.cvssBaseScore} ${nvd.cvssSeverity ?? ""}.`.trim()
+            : "No NVD CVSS score was returned.",
+          github ? `GitHub advisory ${github.ghsaId} corroborates the identifier.` : "No GitHub advisory record was returned.",
+        ].join(" ");
+
+        notes.push(
+          "These are external intelligence observations only. They do not prove that the authorised target is vulnerable.",
+        );
       } else if (decision.operation.id === "signature.scan_text") {
         const params = decision.parameters as { subject: string; content: string };
         const hits = INERT_SIGNATURES.filter((sig) => params.content.includes(sig.needle));
