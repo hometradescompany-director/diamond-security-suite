@@ -11,7 +11,7 @@ export type SecurityServiceId = "osv" | "github_advisories" | "first_epss" | "ci
 export interface SecurityServiceDefinition {
   id: SecurityServiceId;
   label: string;
-  purpose: "package_advisories" | "exploit_likelihood" | "known_exploitation";
+  purpose: "package_advisories" | "cve_metadata" | "exploit_likelihood" | "known_exploitation";
   baseUrl: string;
   allowedPathPrefix: string;
   auth: "none" | "optional_bearer";
@@ -68,7 +68,7 @@ export const SECURITY_SERVICE_REGISTRY: readonly SecurityServiceDefinition[] = [
   {
     id: "nvd",
     label: "NIST National Vulnerability Database",
-    purpose: "package_advisories",
+    purpose: "cve_metadata",
     baseUrl: "https://services.nvd.nist.gov",
     allowedPathPrefix: "/rest/json/cves/2.0",
     auth: "optional_bearer",
