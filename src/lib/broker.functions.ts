@@ -12,7 +12,7 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { admit, boundOutput } from "@/modules/command-broker/broker";
-import { enrichCve, type IntelligenceResult } from "@/modules/intelligence";
+import { enrichCve } from "@/modules/intelligence";
 import { rowToTarget } from "./authority.functions";
 
 const invokeSchema = z.object({
