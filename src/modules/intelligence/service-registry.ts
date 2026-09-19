@@ -6,7 +6,7 @@
  * These services only enrich already-authorised defensive work.
  */
 
-export type SecurityServiceId = "osv" | "github_advisories" | "first_epss" | "cisa_kev";
+export type SecurityServiceId = "osv" | "github_advisories" | "first_epss" | "cisa_kev" | "nvd";
 
 export interface SecurityServiceDefinition {
   id: SecurityServiceId;
@@ -61,6 +61,17 @@ export const SECURITY_SERVICE_REGISTRY: readonly SecurityServiceDefinition[] = [
     baseUrl: "https://www.cisa.gov",
     allowedPathPrefix: "/sites/default/files/feeds/known_exploited_vulnerabilities.json",
     auth: "none",
+    networkMode: "read_only",
+    sendsTargetTraffic: false,
+    acceptsUploads: false,
+  },
+  {
+    id: "nvd",
+    label: "NIST National Vulnerability Database",
+    purpose: "package_advisories",
+    baseUrl: "https://services.nvd.nist.gov",
+    allowedPathPrefix: "/rest/json/cves/2.0",
+    auth: "optional_bearer",
     networkMode: "read_only",
     sendsTargetTraffic: false,
     acceptsUploads: false,
