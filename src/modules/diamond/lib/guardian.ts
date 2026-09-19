@@ -187,6 +187,16 @@ export function evaluateDiamondAction(input: DiamondActionInput): DiamondDecisio
     if (!approval) {
       agentRefusals.push(`Tier '${input.tier}' requires recorded human approval before it may be attempted.`);
     } else {
+      if (!input.runId) {
+        agentRefusals.push("No run identity supplied. Per-run approval cannot be verified.");
+      } else if (approval.runId !== input.runId) {
+        agentRefusals.push("The approval is bound to a different run and cannot be replayed here.");
+      }
+      if (!target) {
+        agentRefusals.push("No target identity supplied. Approval binding cannot be verified.");
+      } else if (approval.targetId !== target.id) {
+        agentRefusals.push("The approval is bound to a different target and cannot travel with this request.");
+      }
       if (approval.tier !== input.tier) {
         agentRefusals.push(
           `Approval was granted for '${approval.tier}' and cannot authorise '${input.tier}'. Approvals do not escalate.`,
@@ -194,6 +204,9 @@ export function evaluateDiamondAction(input: DiamondActionInput): DiamondDecisio
       }
       if (approval.approvedByUserId !== input.actors.operatorUserId) {
         agentRefusals.push("The approval on file was granted to a different operator.");
+      }
+      if (Date.parse(approval.expiresAt) <= Date.now()) {
+        agentRefusals.push(`The approval expired at ${approval.expiresAt} and cannot be reused.`);
       }
       if (!approval.reason || approval.reason.trim().length < 8) {
         agentRefusals.push("An approval without a stated reason is not an approval.");
