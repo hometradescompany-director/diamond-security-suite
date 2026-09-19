@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { REQUIRED_CONFIRMATION_PHRASE } from "../types";
-import { activeApproval, approvalRequirement, approvalStanding, checkApprovalGrant, grantableTiers } from "../lib/approvals";
+import { activeApproval, approvalRequirement, approvalStanding, checkApprovalGrant, grantableTiers, toTierApproval } from "../lib/approvals";
 import type { ApprovalRow } from "../lib/approvals";
 
 const row = (over: Partial<ApprovalRow> = {}): ApprovalRow => ({
   id: "a1",
   target_id: "t1",
-  run_id: null,
+  run_id: "r1",
   tier: "authenticated_probe",
   approved_by: "u1",
   reason: "Operator-supplied read-only credentials for the staging surface.",
@@ -61,8 +61,24 @@ describe("Diamond tier approvals", () => {
 
   it("never lets a lower tier or another target authorise a higher one", () => {
     const rows = [row(), row({ id: "a2", tier: "safe_proof_of_exposure", target_id: "t2" })];
-    expect(activeApproval(rows, { tier: "safe_proof_of_exposure", targetId: "t1" })).toBeNull();
-    expect(activeApproval(rows, { tier: "authenticated_probe", targetId: "t1" })?.id).toBe("a1");
-    expect(activeApproval(rows, { tier: "simulated_exploit", targetId: "t1" })).toBeNull();
+    expect(activeApproval(rows, { tier: "safe_proof_of_exposure", targetId: "t1", runId: "r1" })).toBeNull();
+    expect(activeApproval(rows, { tier: "authenticated_probe", targetId: "t1", runId: "r1" })?.id).toBe("a1");
+    expect(activeApproval(rows, { tier: "simulated_exploit", targetId: "t1", runId: "r1" })).toBeNull();
+  });
+
+  it("never lets an approval cross runs", () => {
+    expect(activeApproval([row()], { tier: "authenticated_probe", targetId: "t1", runId: "r2" })).toBeNull();
+  });
+
+  it("refuses to materialise an unbound approval", () => {
+    expect(() => toTierApproval(row({ run_id: null }))).toThrow(/bound to both a run and a target/i);
+    expect(() => toTierApproval(row({ target_id: null }))).toThrow(/bound to both a run and a target/i);
+  });
+
+  it("materialises the exact run, target and expiry binding", () => {
+    const approval = toTierApproval(row());
+    expect(approval.runId).toBe("r1");
+    expect(approval.targetId).toBe("t1");
+    expect(approval.expiresAt).toBeTruthy();
   });
 });
