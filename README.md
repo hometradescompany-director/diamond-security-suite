@@ -28,6 +28,7 @@ policy, and every use of it is marked on the receipt as bootstrap-assisted.
 | Typed absences instead of silent gaps | implemented |
 | Tier gate: shield must out-rank sword | implemented |
 | Public advisory lookup (OSV.dev, read-only) | implemented, replaceable adapter |
+| Security intelligence mesh (GitHub Advisory, FIRST EPSS, CISA KEV, NVD) | implemented as bounded read-only adapters |
 | Deeper scanners, simulation labs, scheduling, runtime expansion | **not implemented** |
 
 ## The operation catalogue
@@ -92,6 +93,7 @@ registries, shared mutable storage, secrets or unnecessary personal data.
 - [Tier doctrine](docs/tier-doctrine.md)
 - [Threat model](docs/threat-model.md)
 - [Emergency stop](docs/emergency-stop.md)
+- [Security intelligence mesh](docs/security-intelligence-mesh.md)
 - [Contribution rules](CONTRIBUTING.md)
 
 ## Development
