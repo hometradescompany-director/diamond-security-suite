@@ -26,6 +26,12 @@ describe("Diamond security intelligence registry", () => {
         "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
       ),
     ).toBe(true);
+    expect(
+      isAllowedSecurityServiceUrl(
+        "nvd",
+        "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2024-0001",
+      ),
+    ).toBe(true);
   });
 
   it("refuses origin drift and lookalike paths", () => {
