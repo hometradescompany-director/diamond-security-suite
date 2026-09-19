@@ -239,6 +239,8 @@ export interface EnvelopeState {
 // ----------------------------------------------------------------- decisions
 
 export interface DiamondActionInput {
+  /** Stable identity of this run. Required whenever a per-run approval is required. */
+  runId?: string;
   /** What is being attempted. */
   intent: "register_target" | "attest_ownership" | "run_probe" | "escalate_tier" | "abort";
   tier: ConsequenceTier;
@@ -262,10 +264,15 @@ export interface DiamondActionInput {
 }
 
 export interface TierApproval {
+  /** Approval is single-run and may never be rebound to another run. */
   runId: string;
+  /** Approval is single-target and may never travel with a discovered or linked host. */
+  targetId: string;
   tier: ConsequenceTier;
   approvedByUserId: string;
   approvedAt: string;
+  /** Expiry is re-checked by the Guardian immediately before use. */
+  expiresAt: string;
   reason: string;
   /** Typed confirmation phrase for the higher rungs. */
   confirmationPhrase?: string;
