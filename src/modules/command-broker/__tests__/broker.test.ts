@@ -106,6 +106,23 @@ describe("the operation catalogue stays bounded", () => {
     }
   });
 
+  it("keeps SBOM operations local and fixed-shape", () => {
+    const inventory = findOperation("sbom.inventory");
+    const compare = findOperation("sbom.compare");
+    expect(inventory?.reachesNetwork).toBe(false);
+    expect(compare?.reachesNetwork).toBe(false);
+    expect(inventory?.blastRadius).toBe("read_only_local");
+    expect(compare?.blastRadius).toBe("read_only_local");
+    expect(inventory?.schema.safeParse({ format: "auto", documentName: "bom.json", content: "{}" }).success).toBe(true);
+    expect(compare?.schema.safeParse({
+      format: "auto",
+      baselineName: "before.json",
+      baselineContent: "{}",
+      currentName: "after.json",
+      currentContent: "{}",
+    }).success).toBe(true);
+  });
+
   it("keeps CVE enrichment fixed-shape and read-only", () => {
     const operation = findOperation("intelligence.enrich_cve");
     expect(operation).toBeDefined();
