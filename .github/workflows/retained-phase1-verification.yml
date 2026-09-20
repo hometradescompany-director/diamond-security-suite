@@ -2,8 +2,6 @@ name: Diamond retained Phase 1 verification
 
 on:
   pull_request:
-    paths:
-      - '.github/workflows/retained-phase1-verification.yml'
   workflow_dispatch:
 
 permissions:
