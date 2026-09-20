@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   FORBIDDEN_ACCOUNTABILITY_ACTIONS,
+  assessAccountabilityEvidence,
   assessReferralReadiness,
   compileAccountabilityCase,
 } from "../lib/accountability";
@@ -128,5 +129,152 @@ describe("Diamond public accountability case layer", () => {
     ] as const) {
       expect(FORBIDDEN_ACCOUNTABILITY_ACTIONS.has(action)).toBe(true);
     }
+  });
+});
+
+describe("Diamond accountability epistemics", () => {
+  it("treats firsthand testimony as evidence without pretending it is independent corroboration", () => {
+    const assessment = assessAccountabilityEvidence([
+      {
+        id: "statement-1",
+        kind: "human_statement",
+        relation: "supports",
+        sourceRef: "statement/participant-1",
+        provenance: "Recorded participant statement",
+        capturedAt: "2026-09-20T03:00:00.000Z",
+        origin: "firsthand_participant_testimony",
+        directness: "direct",
+        sourceGroup: "participant-1",
+      },
+    ]);
+
+    expect(assessment.hasFirsthandSupport).toBe(true);
+    expect(assessment.investigationStanding).toBe("supported_lead");
+    expect(assessment.externalAssertionStanding).toBe("attribute_only");
+    expect(assessment.independentSupportingSourceGroups).toBe(1);
+  });
+
+  it("counts convergent independent source groups rather than raw record volume", () => {
+    const assessment = assessAccountabilityEvidence([
+      {
+        id: "statement-1",
+        kind: "human_statement",
+        relation: "supports",
+        sourceRef: "statement/witness-1",
+        provenance: "Witness statement",
+        capturedAt: "2026-09-20T03:00:00.000Z",
+        origin: "firsthand_witness_testimony",
+        sourceGroup: "witness-1",
+      },
+      {
+        id: "court-1",
+        kind: "external_public_record",
+        relation: "supports",
+        sourceRef: "court/record-1",
+        provenance: "Court record",
+        capturedAt: "2026-09-20T03:01:00.000Z",
+        origin: "court_record",
+        sourceGroup: "court-record-1",
+      },
+    ]);
+
+    expect(assessment.investigationStanding).toBe("corroborated");
+    expect(assessment.externalAssertionStanding).toBe("independently_supported");
+    expect(assessment.independentSupportingSourceGroups).toBe(2);
+  });
+
+  it("does not manufacture independence from multiple records in one source chain", () => {
+    const assessment = assessAccountabilityEvidence([
+      {
+        id: "article-1",
+        kind: "external_public_record",
+        relation: "supports",
+        sourceRef: "news/article-1",
+        provenance: "Article derived from filing A",
+        capturedAt: "2026-09-20T03:00:00.000Z",
+        origin: "journalistic_record",
+        sourceGroup: "filing-a",
+      },
+      {
+        id: "article-2",
+        kind: "external_public_record",
+        relation: "supports",
+        sourceRef: "news/article-2",
+        provenance: "Second article derived from filing A",
+        capturedAt: "2026-09-20T03:02:00.000Z",
+        origin: "journalistic_record",
+        sourceGroup: "filing-a",
+      },
+    ]);
+
+    expect(assessment.supportingEvidenceCount).toBe(2);
+    expect(assessment.independentSupportingSourceGroups).toBe(1);
+    expect(assessment.investigationStanding).toBe("supported_lead");
+    expect(assessment.externalAssertionStanding).toBe("attribute_only");
+  });
+
+  it("keeps contradictions visible instead of averaging them away", () => {
+    const assessment = assessAccountabilityEvidence([
+      {
+        id: "support-1",
+        kind: "external_public_record",
+        relation: "supports",
+        sourceRef: "record/support-1",
+        provenance: "Supporting record",
+        capturedAt: "2026-09-20T03:00:00.000Z",
+        sourceGroup: "support-source",
+      },
+      {
+        id: "counter-1",
+        kind: "counterevidence",
+        relation: "contradicts",
+        sourceRef: "record/counter-1",
+        provenance: "Contradictory record",
+        capturedAt: "2026-09-20T03:01:00.000Z",
+        sourceGroup: "counter-source",
+      },
+    ]);
+
+    expect(assessment.investigationStanding).toBe("contested");
+    expect(assessment.externalAssertionStanding).toBe("attribute_only");
+    expect(assessment.contradictingEvidenceCount).toBe(1);
+  });
+
+  it("treats missing records as non-dispositive rather than innocence or concealment", () => {
+    const assessment = assessAccountabilityEvidence([], [
+      {
+        kind: "searched_no_adequate_match",
+        detail: "No adequate corporate filing located in the searched period.",
+        recordedAt: "2026-09-20T03:00:00.000Z",
+      },
+      {
+        kind: "deleted_when_evidenced",
+        detail: "A source record is independently evidenced as deleted.",
+        recordedAt: "2026-09-20T03:01:00.000Z",
+      },
+    ]);
+
+    expect(assessment.investigationStanding).toBe("unsubstantiated_lead");
+    expect(assessment.externalAssertionStanding).toBe("hold");
+    expect(assessment.absenceInterpretation).toBe("non_dispositive");
+    expect(assessment.typedAbsenceCount).toBe(2);
+    expect(assessment.legalClearance).toBe("not_assessed");
+  });
+
+  it("does not assume source independence when sourceGroup is missing", () => {
+    const assessment = assessAccountabilityEvidence([
+      {
+        id: "record-unknown-lineage",
+        kind: "external_public_record",
+        relation: "supports",
+        sourceRef: "archive/record",
+        provenance: "Public archive result with unresolved lineage",
+        capturedAt: "2026-09-20T03:00:00.000Z",
+      },
+    ]);
+
+    expect(assessment.supportingRefsWithUnknownIndependence).toBe(1);
+    expect(assessment.independentSupportingSourceGroups).toBe(0);
+    expect(assessment.externalAssertionStanding).toBe("attribute_only");
   });
 });
