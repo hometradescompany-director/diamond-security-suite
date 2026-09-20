@@ -57,6 +57,38 @@ export const OPERATIONS: readonly OperationDefinition[] = [
     }),
   },
   {
+    id: "sbom.inventory",
+    label: "Inventory an SBOM",
+    description:
+      "Parses an operator-supplied CycloneDX or SPDX JSON document, normalises components, and records dependency observations. No network access.",
+    blastRadius: "read_only_local",
+    reachesNetwork: false,
+    maxSwordTierRank: 0,
+    defaultRateLimitPerHour: 24,
+    schema: z.object({
+      format: z.enum(["auto", "cyclonedx", "spdx"]).default("auto"),
+      documentName: z.string().min(1).max(300),
+      content: z.string().min(2).max(2_000_000),
+    }),
+  },
+  {
+    id: "sbom.compare",
+    label: "Compare two SBOM snapshots",
+    description:
+      "Parses two operator-supplied SBOM snapshots and reports added, removed, and version-changed components. No network access.",
+    blastRadius: "read_only_local",
+    reachesNetwork: false,
+    maxSwordTierRank: 0,
+    defaultRateLimitPerHour: 24,
+    schema: z.object({
+      format: z.enum(["auto", "cyclonedx", "spdx"]).default("auto"),
+      baselineName: z.string().min(1).max(300),
+      baselineContent: z.string().min(2).max(2_000_000),
+      currentName: z.string().min(1).max(300),
+      currentContent: z.string().min(2).max(2_000_000),
+    }),
+  },
+  {
     id: "intelligence.enrich_cve",
     label: "Enrich a CVE with public security intelligence",
     description:
