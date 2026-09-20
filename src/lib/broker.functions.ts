@@ -13,6 +13,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { admit, boundOutput } from "@/modules/command-broker/broker";
 import { assessPriority, enrichCve } from "@/modules/intelligence";
+import { buildRemediationPlan, canTransitionRemediation } from "@/modules/remediation";
 import { compareSboms, parseSbom } from "@/modules/sbom";
 import { rowToTarget } from "./authority.functions";
 
@@ -329,6 +330,104 @@ export const invokeOperation = createServerFn({ method: "POST" })
             ? "No inert indicator matched. This checks a short literal list only and is not a malware verdict."
             : `Matched ${hits.length} inert indicator(s).`;
         notes.push("This operation performs literal string matching. It does not execute, unpack, or emulate anything.");
+      } else if (decision.operation.id === "remediation.plan") {
+        const params = decision.parameters as {
+          findingId: string;
+          owner: string;
+          targetDate?: string;
+          notes?: string;
+        };
+        const { data: finding } = await context.supabase
+          .from("security_findings")
+          .select("*")
+          .eq("id", params.findingId)
+          .eq("target_id", decision.target.id)
+          .maybeSingle();
+
+        if (!finding) {
+          throw new Error("Finding is not attached to this authorised target.");
+        }
+
+        const plan = buildRemediationPlan(
+          {
+            id: finding.id,
+            targetId: finding.target_id,
+            title: finding.title,
+            standing: finding.standing,
+            severity: finding.severity,
+            remediation: finding.remediation,
+            remediationState: finding.remediation_state,
+          },
+          {
+            owner: params.owner,
+            targetDate: params.targetDate ?? null,
+            notes: params.notes ?? null,
+          },
+        );
+
+        const transition = canTransitionRemediation(finding.remediation_state, "planned");
+        if (!transition.ok) throw new Error(transition.reason);
+
+        await context.supabase
+          .from("security_findings")
+          .update({ remediation_state: "planned", updated_at: new Date().toISOString() })
+          .eq("id", finding.id);
+
+        await context.supabase.from("evidence_records").insert({
+          finding_id: finding.id,
+          evidence_kind: "remediation_plan",
+          source: "Diamond remediation planner",
+          detail: plan,
+        });
+
+        summary = `Remediation plan recorded for '${finding.title}' with ${plan.steps.length} bounded steps.`;
+        notes.push(...plan.caveats);
+      } else if (decision.operation.id === "remediation.mark_ready_for_retest") {
+        const params = decision.parameters as {
+          findingId: string;
+          changeSummary: string;
+          evidenceReference: string;
+        };
+        const { data: finding } = await context.supabase
+          .from("security_findings")
+          .select("*")
+          .eq("id", params.findingId)
+          .eq("target_id", decision.target.id)
+          .maybeSingle();
+
+        if (!finding) {
+          throw new Error("Finding is not attached to this authorised target.");
+        }
+
+        const transition = canTransitionRemediation(
+          finding.remediation_state,
+          "ready_for_retest",
+          { hasChangeEvidence: true },
+        );
+        if (!transition.ok) throw new Error(transition.reason);
+
+        await context.supabase
+          .from("security_findings")
+          .update({
+            remediation_state: "ready_for_retest",
+            standing: finding.standing === "confirmed_vulnerability" ? "remediated" : finding.standing,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", finding.id);
+
+        await context.supabase.from("evidence_records").insert({
+          finding_id: finding.id,
+          evidence_kind: "remediation_change",
+          source: "operator-supplied change evidence",
+          detail: {
+            changeSummary: params.changeSummary,
+            evidenceReference: params.evidenceReference,
+            standing: "ready_for_retest",
+          },
+        });
+
+        summary = `Remediation for '${finding.title}' is recorded as ready for retest. It is not verified fixed.`;
+        notes.push("A recorded retest is still required before verification.");
       } else if (decision.operation.id === "posture.record_observation") {
         const params = decision.parameters as {
           title: string;
