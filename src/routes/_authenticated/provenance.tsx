@@ -155,7 +155,7 @@ function ProvenancePage() {
               </div>
               <p className="mt-2 text-sm text-muted-foreground">{finding.observation}</p>
               <p className="mt-2 font-mono text-[11px] text-muted-foreground">
-                confidence {finding.confidence} · {finding.provenance}
+                confidence {finding.confidence} · remediation {finding.remediation_state} · {finding.provenance}
               </p>
             </article>
           ))}
