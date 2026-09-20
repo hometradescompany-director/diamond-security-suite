@@ -351,7 +351,7 @@ export const invokeOperation = createServerFn({ method: "POST" })
         const plan = buildRemediationPlan(
           {
             id: finding.id,
-            targetId: finding.target_id,
+            targetId: decision.target.id,
             title: finding.title,
             standing: finding.standing,
             severity: finding.severity,
