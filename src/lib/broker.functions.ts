@@ -12,7 +12,7 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { admit, boundOutput } from "@/modules/command-broker/broker";
-import { enrichCve } from "@/modules/intelligence";
+import { assessPriority, enrichCve } from "@/modules/intelligence";
 import { compareSboms, parseSbom } from "@/modules/sbom";
 import { rowToTarget } from "./authority.functions";
 
@@ -282,9 +282,17 @@ export const invokeOperation = createServerFn({ method: "POST" })
         const nvd = bundle.nvd.ok ? bundle.nvd.value : null;
         const github = bundle.github.ok ? bundle.github.value : null;
         const available = providerResults.filter((provider) => provider.ok).length;
+        const priority = assessPriority({
+          cvssBaseScore: nvd?.cvssBaseScore ?? null,
+          epssProbability: epss?.epss ?? null,
+          epssPercentile: epss?.percentile ?? null,
+          knownExploited: Boolean(kev),
+          ransomwareObserved: kev?.knownRansomwareCampaignUse?.toLowerCase() === "known",
+        });
 
         summary = [
           `Enriched ${bundle.cve} from ${available}/4 configured intelligence providers.`,
+          `Defensive triage: ${priority.band} (${priority.score}/100).`,
           kev ? "CISA KEV lists this CVE as known exploited." : "No CISA KEV record was returned.",
           epss ? `EPSS probability ${(epss.epss * 100).toFixed(2)}% (percentile ${(epss.percentile * 100).toFixed(2)}%).` : "No EPSS record was returned.",
           nvd?.cvssBaseScore !== null && nvd?.cvssBaseScore !== undefined
@@ -293,9 +301,8 @@ export const invokeOperation = createServerFn({ method: "POST" })
           github ? `GitHub advisory ${github.ghsaId} corroborates the identifier.` : "No GitHub advisory record was returned.",
         ].join(" ");
 
-        notes.push(
-          "These are external intelligence observations only. They do not prove that the authorised target is vulnerable.",
-        );
+        notes.push(...priority.reasons);
+        notes.push(priority.caveat);
       } else if (decision.operation.id === "signature.scan_text") {
         const params = decision.parameters as { subject: string; content: string };
         const hits = INERT_SIGNATURES.filter((sig) => params.content.includes(sig.needle));
