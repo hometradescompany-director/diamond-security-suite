@@ -73,3 +73,26 @@ export type {
   DiamondCapabilityRow,
   DiamondProgress,
 } from "./lib/implementation-receipt";
+
+export {
+  PROHIBITED_TARGETING_BASES,
+  FORBIDDEN_ACCOUNTABILITY_ACTIONS,
+  compileAccountabilityCase,
+  assessReferralReadiness,
+  accountabilityActionIsForbidden,
+} from "./lib/accountability";
+export type {
+  AccountabilityTargetingBasis,
+  AccountabilityEvidenceKind,
+  EvidenceRelation,
+  AccountabilityEvidenceRef,
+  AccountabilityAbsenceKind,
+  AccountabilityAbsence,
+  AccountabilityCaseInput,
+  AccountabilityCaseStanding,
+  AccountabilityReviewIssue,
+  AccountabilityCasePacket,
+  AccountabilityNextAction,
+  ForbiddenAccountabilityAction,
+  HumanAccountabilityReview,
+} from "./lib/accountability";
