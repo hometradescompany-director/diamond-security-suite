@@ -4,6 +4,11 @@ on:
   pull_request:
     paths:
       - '.github/workflows/retained-phase1-verification.yml'
+      - 'src/integrations/atlas/**'
+      - 'src/modules/command-broker/**'
+      - 'src/modules/identity-and-authorisation/**'
+      - 'docs/atlas-federation.md'
+      - 'README.md'
   workflow_dispatch:
 
 permissions:
