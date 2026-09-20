@@ -34,6 +34,18 @@ export type AccountabilityEvidenceKind =
   | "human_statement"
   | "counterevidence";
 
+export type AccountabilityEvidenceOrigin =
+  | "firsthand_participant_testimony"
+  | "firsthand_witness_testimony"
+  | "official_record"
+  | "court_record"
+  | "corporate_record"
+  | "financial_record"
+  | "journalistic_record"
+  | "technical_record"
+  | "other_record";
+
+export type EvidenceDirectness = "direct" | "indirect" | "unknown";
 export type EvidenceRelation = "supports" | "contradicts" | "context";
 
 export interface AccountabilityEvidenceRef {
@@ -47,6 +59,22 @@ export interface AccountabilityEvidenceRef {
   capturedAt: string;
   /** Optional integrity value supplied by the evidence owner. */
   integrityDigest?: string;
+  /**
+   * What kind of source produced the evidence. Firsthand testimony is evidence;
+   * it is not silently downgraded because organised wrongdoing may avoid neat records.
+   */
+  origin?: AccountabilityEvidenceOrigin;
+  /**
+   * Directness is about the source's relationship to the asserted event, not
+   * whether Diamond believes the allegation.
+   */
+  directness?: EvidenceDirectness;
+  /**
+   * Stable grouping for independence analysis. Two records derived from the
+   * same witness, file, database or reporting chain must share a sourceGroup.
+   * Missing sourceGroup means independence is unknown, never assumed.
+   */
+  sourceGroup?: string;
 }
 
 export type AccountabilityAbsenceKind =
@@ -66,6 +94,157 @@ export interface AccountabilityAbsence {
   kind: AccountabilityAbsenceKind;
   detail: string;
   recordedAt: string;
+}
+
+export type InvestigationEvidenceStanding =
+  | "unsubstantiated_lead"
+  | "supported_lead"
+  | "corroborated"
+  | "contested";
+
+export type ExternalAssertionStanding =
+  | "hold"
+  | "attribute_only"
+  | "independently_supported";
+
+export interface AccountabilityEpistemicAssessment {
+  investigationStanding: InvestigationEvidenceStanding;
+  externalAssertionStanding: ExternalAssertionStanding;
+  supportingEvidenceCount: number;
+  contradictingEvidenceCount: number;
+  independentSupportingSourceGroups: number;
+  independentContradictingSourceGroups: number;
+  supportingRefsWithUnknownIndependence: number;
+  hasFirsthandSupport: boolean;
+  typedAbsenceCount: number;
+  /**
+   * Absence is non-dispositive: missing records do not prove innocence and do
+   * not prove concealment. A separately evidenced deletion can establish only
+   * the deletion event unless other evidence supports the underlying conduct.
+   */
+  absenceInterpretation: "non_dispositive";
+  /** This policy layer never performs legal or defamation clearance. */
+  legalClearance: "not_assessed";
+  notes: readonly string[];
+}
+
+function clean(value: string | null | undefined): string | null {
+  const trimmed = value?.trim() ?? "";
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function independentGroups(
+  evidence: readonly AccountabilityEvidenceRef[],
+): Set<string> {
+  return new Set(
+    evidence
+      .map((item) => clean(item.sourceGroup))
+      .filter((value): value is string => value !== null),
+  );
+}
+
+const FIRSTHAND_ORIGINS: ReadonlySet<AccountabilityEvidenceOrigin> = new Set([
+  "firsthand_participant_testimony",
+  "firsthand_witness_testimony",
+]);
+
+/**
+ * Separate the threshold for continuing an inquiry from the threshold for
+ * making an external factual assertion.
+ *
+ * This is intentionally conservative in both directions:
+ * - a firsthand statement can support an investigative lead even when no tidy
+ *   paper trail exists;
+ * - repeated records from the same source chain do not become "independent"
+ *   merely because there are several of them;
+ * - typed absence is never auto-converted into innocence or concealment;
+ * - contradictory evidence is preserved rather than averaged away.
+ */
+export function assessAccountabilityEvidence(
+  evidence: readonly AccountabilityEvidenceRef[],
+  absences: readonly AccountabilityAbsence[] = [],
+): AccountabilityEpistemicAssessment {
+  const supporting = evidence.filter((item) => item.relation === "supports");
+  const contradicting = evidence.filter((item) => item.relation === "contradicts");
+  const supportGroups = independentGroups(supporting);
+  const contradictionGroups = independentGroups(contradicting);
+  const unknownSupportIndependence = supporting.filter((item) => !clean(item.sourceGroup)).length;
+  const hasFirsthandSupport = supporting.some(
+    (item) => item.origin !== undefined && FIRSTHAND_ORIGINS.has(item.origin),
+  );
+
+  let investigationStanding: InvestigationEvidenceStanding;
+  if (supporting.length === 0) {
+    investigationStanding = "unsubstantiated_lead";
+  } else if (contradicting.length > 0) {
+    investigationStanding = "contested";
+  } else if (supportGroups.size >= 2) {
+    investigationStanding = "corroborated";
+  } else {
+    investigationStanding = "supported_lead";
+  }
+
+  let externalAssertionStanding: ExternalAssertionStanding;
+  if (supporting.length === 0) {
+    externalAssertionStanding = "hold";
+  } else if (contradicting.length > 0) {
+    externalAssertionStanding = "attribute_only";
+  } else if (supportGroups.size >= 2) {
+    externalAssertionStanding = "independently_supported";
+  } else {
+    externalAssertionStanding = "attribute_only";
+  }
+
+  const notes: string[] = [];
+
+  if (hasFirsthandSupport) {
+    notes.push(
+      "Firsthand participant or witness testimony is preserved as evidence and may support continued investigation; it is not automatically treated as independent corroboration.",
+    );
+  }
+
+  if (unknownSupportIndependence > 0) {
+    notes.push(
+      "One or more supporting references have no sourceGroup, so Diamond does not assume they are independent.",
+    );
+  }
+
+  if (contradicting.length > 0) {
+    notes.push(
+      "Contradictory evidence keeps the matter contested and must remain visible to human reviewers.",
+    );
+  }
+
+  if (absences.length > 0) {
+    notes.push(
+      "Typed absences are preserved as unknowns or bounded observations; missing records are neither automatic innocence nor automatic evidence of concealment.",
+    );
+  }
+
+  if (absences.some((absence) => absence.kind === "deleted_when_evidenced")) {
+    notes.push(
+      "An evidenced deletion can establish that a deletion occurred, but does not by itself establish the underlying alleged conduct.",
+    );
+  }
+
+  notes.push(
+    "This assessment is evidentiary triage only. It does not determine guilt, civil liability, legal sufficiency, or publication/defamation clearance.",
+  );
+
+  return {
+    investigationStanding,
+    externalAssertionStanding,
+    supportingEvidenceCount: supporting.length,
+    contradictingEvidenceCount: contradicting.length,
+    independentSupportingSourceGroups: supportGroups.size,
+    independentContradictingSourceGroups: contradictionGroups.size,
+    supportingRefsWithUnknownIndependence: unknownSupportIndependence,
+    hasFirsthandSupport,
+    typedAbsenceCount: absences.length,
+    absenceInterpretation: "non_dispositive",
+    legalClearance: "not_assessed",
+    notes,
+  };
 }
 
 export interface AccountabilityCaseInput {
@@ -153,11 +332,6 @@ export const FORBIDDEN_ACCOUNTABILITY_ACTIONS: ReadonlyMap<ForbiddenAccountabili
     ["target_by_political_viewpoint", "Political viewpoint may not be used as a targeting basis."],
     ["target_by_protected_characteristic", "Protected characteristics may not be used as a targeting basis."],
   ]);
-
-function clean(value: string | null | undefined): string | null {
-  const trimmed = value?.trim() ?? "";
-  return trimmed.length > 0 ? trimmed : null;
-}
 
 export function compileAccountabilityCase(input: AccountabilityCaseInput): AccountabilityCasePacket {
   const issues: AccountabilityReviewIssue[] = [];

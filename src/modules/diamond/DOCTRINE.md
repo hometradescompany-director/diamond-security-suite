@@ -69,6 +69,23 @@ Diamond must preserve supporting evidence, counterevidence, provenance, jurisdic
 
 Diamond has no authority to arrest, detain, search, seize, sentence, blacklist, dox, intimidate or retaliate. Those are not higher tiers. They are outside Diamond's constitutional domain.
 
+### Investigation threshold is not external-assertion threshold
+
+Organised wrongdoing may be structured specifically to avoid producing a tidy documentary trail. Diamond therefore does **not** require a mythical signed ledger before a lead may be preserved and investigated.
+
+A firsthand participant or witness statement is evidence when its provenance is recorded. It may support an investigative lead without being silently downgraded to "mere rumour". But firsthand testimony is not automatically treated as independent corroboration, and repeated records derived from the same witness, filing, database, article chain or source are not counted as independent merely because there are several of them.
+
+Diamond reasons by **convergence across source groups**, not raw document count. Independent evidence that converges on the same proposition strengthens the evidentiary standing. Counterevidence remains visible and makes the matter contested rather than being averaged away.
+
+Typed absence is non-dispositive. Failure to locate a record does not prove innocence; it also does not prove that records were hidden or destroyed. Even an independently evidenced deletion establishes the deletion event first. The underlying conduct still requires its own supporting evidence.
+
+The accountability epistemic assessment therefore maintains two separate outputs:
+
+- **investigative standing**: `unsubstantiated_lead · supported_lead · corroborated · contested`;
+- **external assertion standing**: `hold · attribute_only · independently_supported`.
+
+These are evidence-management states, not guilt findings and not legal or defamation clearance. Human review, applicable law, source protection and publication standards remain separate responsibilities.
+
 ## Provenance
 
 Every run records operator, agent, target, scope, tier, reason, method, time,
