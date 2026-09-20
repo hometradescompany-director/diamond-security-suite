@@ -1,0 +1,5 @@
+# Diamond Security Suite ownership
+* @hometradescompany-director
+/src/modules/ @hometradescompany-director
+/supabase/migrations/ @hometradescompany-director
+/.github/workflows/ @hometradescompany-director
