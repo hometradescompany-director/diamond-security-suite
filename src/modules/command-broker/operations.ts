@@ -120,6 +120,37 @@ export const OPERATIONS: readonly OperationDefinition[] = [
     }),
   },
   {
+    id: "remediation.plan",
+    label: "Plan remediation for a finding",
+    description:
+      "Builds and records a bounded remediation plan for an existing finding on the authorised target. Planning does not execute changes.",
+    blastRadius: "none",
+    reachesNetwork: false,
+    maxSwordTierRank: 0,
+    defaultRateLimitPerHour: 120,
+    schema: z.object({
+      findingId: z.string().uuid(),
+      owner: z.string().min(2).max(200),
+      targetDate: z.string().max(40).optional().default(""),
+      notes: z.string().max(2000).optional().default(""),
+    }),
+  },
+  {
+    id: "remediation.mark_ready_for_retest",
+    label: "Mark remediation ready for retest",
+    description:
+      "Records change evidence and moves an existing remediation to ready-for-retest. It does not mark the finding fixed or verified.",
+    blastRadius: "none",
+    reachesNetwork: false,
+    maxSwordTierRank: 0,
+    defaultRateLimitPerHour: 120,
+    schema: z.object({
+      findingId: z.string().uuid(),
+      changeSummary: z.string().min(12).max(4000),
+      evidenceReference: z.string().min(3).max(1000),
+    }),
+  },
+  {
     id: "posture.record_observation",
     label: "Record a posture observation",
     description:
