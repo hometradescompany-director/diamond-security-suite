@@ -25,3 +25,6 @@ export type {
   KevRecord,
   NvdRecord,
 } from "./providers";
+
+export { assessPriority } from "./prioritization";
+export type { PriorityAssessment, PriorityBand, PriorityInput } from "./prioritization";
