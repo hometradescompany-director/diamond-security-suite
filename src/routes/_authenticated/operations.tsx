@@ -107,7 +107,17 @@ function OperationsPage() {
               event.preventDefault();
               const form = new FormData(event.currentTarget);
               const parameters: Record<string, unknown> = {};
-              if (operation.id === "inventory.dependencies") {
+              if (operation.id === "sbom.inventory") {
+                parameters['format'] = String(form.get("format"));
+                parameters['documentName'] = String(form.get("documentName"));
+                parameters['content'] = String(form.get("content"));
+              } else if (operation.id === "sbom.compare") {
+                parameters['format'] = String(form.get("format"));
+                parameters['baselineName'] = String(form.get("baselineName"));
+                parameters['baselineContent'] = String(form.get("baselineContent"));
+                parameters['currentName'] = String(form.get("currentName"));
+                parameters['currentContent'] = String(form.get("currentContent"));
+              } else if (operation.id === "inventory.dependencies") {
                 parameters['manifestPath'] = String(form.get("manifestPath"));
                 parameters['manifestContent'] = String(form.get("manifestContent"));
                 parameters['ecosystem'] = String(form.get("ecosystem"));
@@ -145,6 +155,44 @@ function OperationsPage() {
                 ))}
               </select>
             </Field>
+
+            {operation.id === "sbom.inventory" ? (
+              <>
+                <Field label="Format">
+                  <select name="format" className={inputClass}>
+                    {["auto", "cyclonedx", "spdx"].map((format) => <option key={format}>{format}</option>)}
+                  </select>
+                </Field>
+                <Field label="Document name">
+                  <input name="documentName" required placeholder="bom.json" className={inputClass} />
+                </Field>
+                <Field label="SBOM JSON">
+                  <textarea name="content" required rows={12} className={`${inputClass} font-mono text-xs`} />
+                </Field>
+              </>
+            ) : null}
+
+            {operation.id === "sbom.compare" ? (
+              <>
+                <Field label="Format">
+                  <select name="format" className={inputClass}>
+                    {["auto", "cyclonedx", "spdx"].map((format) => <option key={format}>{format}</option>)}
+                  </select>
+                </Field>
+                <Field label="Baseline name">
+                  <input name="baselineName" required placeholder="bom-before.json" className={inputClass} />
+                </Field>
+                <Field label="Baseline SBOM JSON">
+                  <textarea name="baselineContent" required rows={8} className={`${inputClass} font-mono text-xs`} />
+                </Field>
+                <Field label="Current name">
+                  <input name="currentName" required placeholder="bom-current.json" className={inputClass} />
+                </Field>
+                <Field label="Current SBOM JSON">
+                  <textarea name="currentContent" required rows={8} className={`${inputClass} font-mono text-xs`} />
+                </Field>
+              </>
+            ) : null}
 
             {operation.id === "inventory.dependencies" ? (
               <>
