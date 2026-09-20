@@ -13,6 +13,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { admit, boundOutput } from "@/modules/command-broker/broker";
 import { enrichCve } from "@/modules/intelligence";
+import { compareSboms, parseSbom } from "@/modules/sbom";
 import { rowToTarget } from "./authority.functions";
 
 const invokeSchema = z.object({
@@ -95,7 +96,67 @@ export const invokeOperation = createServerFn({ method: "POST" })
     const notes: string[] = [];
 
     try {
-      if (decision.operation.id === "inventory.dependencies") {
+      if (decision.operation.id === "sbom.inventory") {
+        const params = decision.parameters as {
+          format: "auto" | "cyclonedx" | "spdx";
+          documentName: string;
+          content: string;
+        };
+        const parsed = parseSbom(params.content, params.format);
+        if (parsed.components.length > 0) {
+          await context.supabase.from("dependency_observations").insert(
+            parsed.components.slice(0, 5000).map((component) => ({
+              target_id: decision.target.id,
+              ecosystem: component.ecosystem,
+              package_name: component.name,
+              package_version: component.version,
+              manifest_path: params.documentName,
+            })),
+          );
+        }
+        summary = `Normalised ${parsed.components.length} components from ${params.documentName} as ${parsed.format}.`;
+        notes.push(...parsed.warnings.slice(0, 20));
+        if (parsed.components.length > 5000) {
+          notes.push("Only the first 5,000 components were persisted in this bounded operation.");
+        }
+      } else if (decision.operation.id === "sbom.compare") {
+        const params = decision.parameters as {
+          format: "auto" | "cyclonedx" | "spdx";
+          baselineName: string;
+          baselineContent: string;
+          currentName: string;
+          currentContent: string;
+        };
+        const baseline = parseSbom(params.baselineContent, params.format);
+        const current = parseSbom(params.currentContent, params.format);
+        const drift = compareSboms(baseline, current);
+        const changes = drift.added.length + drift.removed.length + drift.changed.length;
+        summary = `SBOM drift: ${drift.added.length} added, ${drift.removed.length} removed, ${drift.changed.length} version-changed components.`;
+        notes.push(
+          ...drift.changed.slice(0, 25).map(
+            (item) => `${item.ecosystem}:${item.name} ${item.before} -> ${item.after}`,
+          ),
+        );
+        if (changes > 0) {
+          const { data: finding } = await context.supabase
+            .from("security_findings")
+            .insert({
+              target_id: decision.target.id,
+              title: `Software composition drift: ${params.baselineName} -> ${params.currentName}`,
+              standing: "observation",
+              severity: "info",
+              confidence: 0.8,
+              observation: summary,
+              remediation:
+                "Review added and version-changed components, then correlate relevant packages with public advisory intelligence.",
+              provenance: `sbom.compare on operator-supplied ${baseline.format}/${current.format} documents`,
+              created_by: context.userId,
+            })
+            .select("id")
+            .single();
+          if (finding) recordedFindings += 1;
+        }
+      } else if (decision.operation.id === "inventory.dependencies") {
         const params = decision.parameters as { manifestPath: string; manifestContent: string; ecosystem: string };
         const parsedDeps = parseManifest(params.manifestContent);
         if (parsedDeps.length === 0) {
