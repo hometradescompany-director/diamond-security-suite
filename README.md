@@ -84,6 +84,19 @@ A future connection must be a documented, versioned federation contract. It
 must exchange opaque references and attributable receipts, not duplicate
 registries, shared mutable storage, secrets or unnecessary personal data.
 
+## Atlas handoff wiring
+
+`AtlasDiamondHandoff/v1` is now implemented as a local federation-review
+contract. It accepts opaque Atlas handoff, target, authority and evidence
+references only when the requested operation already exists in Diamond's fixed
+catalogue and the handoff window is current.
+
+Passing that contract **does not create an accepted target**. The local target
+register and command broker remain the final execution gate, so an Atlas handoff
+cannot bypass Diamond's authorisation, scope, expiry or rate-limit controls.
+Authenticated network transport remains deliberately absent in this phase. See
+[docs/atlas-federation.md](docs/atlas-federation.md).
+
 ## Documentation
 
 - [Constitutional boundary](docs/constitutional-boundary.md)
