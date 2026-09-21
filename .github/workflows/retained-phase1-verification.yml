@@ -56,9 +56,7 @@ jobs:
           }
 
           failed=0
-          run_cmd tests bunx vitest run || failed=1
-          run_cmd typecheck bunx tsc --noEmit || failed=1
-          run_cmd build bun run build || failed=1
+          run_cmd bun_ci bun run ci || failed=1
           run_cmd migrations bash -lc 'find supabase/migrations -type f -name "*.sql" -print0 | sort -z | xargs -0 sha256sum' || failed=1
           run_cmd containment bash -lc 'grep -R "APPLICATION containment\|application-level containment\|application containment" -n src/modules/command-broker src/lib docs/containment.md README.md && ! grep -R "network-level containment is demonstrated\|container-grade isolation is implemented" -n src docs README.md' || failed=1
           exit $failed
