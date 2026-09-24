@@ -115,3 +115,7 @@ bun run dev
 bunx vitest run     # 120 invariant tests
 npx tsgo --noEmit
 ```
+
+## Engineering doctrine
+
+For the shared **POS Systems / “Welcome to the Shit Show”** engineering posture and its application in this repository, see [README.POS.md](README.POS.md).
