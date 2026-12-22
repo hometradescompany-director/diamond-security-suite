@@ -59,6 +59,16 @@ unconfirmed findings report one severity rung below their potential.
 Absence is typed (Preserve the Path): a probe that could not observe anything
 records an absence kind rather than a pass.
 
+## Public accountability cases
+
+Diamond may compile a human-reviewable accountability packet from already-authorised evidence and public records. This is a **derived evidentiary projection**, not a parallel identity or evidence store.
+
+The accountability layer follows conduct, not status. Wealth, political viewpoint, protected characteristics and personal grievance are categorically invalid targeting bases. A person or organisation may be reviewed only because specific conduct, transactions, findings, notices or records justify a case.
+
+Diamond must preserve supporting evidence, counterevidence, provenance, jurisdiction and typed absence separately. A complete packet can become **ready for human review**, but Diamond never declares guilt or civil/criminal liability. External referral requires an explicit recorded human decision and remains a referral to the competent lawful authority, not an enforcement act by Diamond.
+
+Diamond has no authority to arrest, detain, search, seize, sentence, blacklist, dox, intimidate or retaliate. Those are not higher tiers. They are outside Diamond's constitutional domain.
+
 ## Provenance
 
 Every run records operator, agent, target, scope, tier, reason, method, time,

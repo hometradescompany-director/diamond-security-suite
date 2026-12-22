@@ -28,6 +28,10 @@ export const DIAMOND_STAFF_ROLES: readonly DiamondRole[] = [
 
 export type DiamondAction =
   | "diamond.view"
+  | "diamond.accountability.view"
+  | "diamond.accountability.compile"
+  | "diamond.accountability.review"
+  | "diamond.accountability.refer"
   | "diamond.target.register"
   | "diamond.attestation.record"
   | "diamond.attestation.revoke"
@@ -65,6 +69,34 @@ export const DIAMOND_ACTION_MATRIX: readonly ActionPolicy[] = [
     roles: DIAMOND_STAFF_ROLES,
     rationale: "Security posture is not a secret from the people operating inside it.",
     consequence: "read",
+  },
+  {
+    action: "diamond.accountability.view",
+    label: "View accountability cases",
+    roles: ["owner", "admin"],
+    rationale: "Accountability packets may contain sensitive allegations and evidence references.",
+    consequence: "read",
+  },
+  {
+    action: "diamond.accountability.compile",
+    label: "Compile an accountability case",
+    roles: ["owner", "admin"],
+    rationale: "Compilation creates an attributable evidentiary projection and must never be anonymous.",
+    consequence: "write",
+  },
+  {
+    action: "diamond.accountability.review",
+    label: "Review an accountability case",
+    roles: ["owner", "admin"],
+    rationale: "A human review is mandatory before any external referral can become available.",
+    consequence: "governing",
+  },
+  {
+    action: "diamond.accountability.refer",
+    label: "Refer a case to a lawful authority",
+    roles: ["owner", "admin"],
+    rationale: "External referral is a governing disclosure; Diamond cannot make it autonomously.",
+    consequence: "governing",
   },
   {
     action: "diamond.target.register",
