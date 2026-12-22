@@ -57,6 +57,55 @@ export const OPERATIONS: readonly OperationDefinition[] = [
     }),
   },
   {
+    id: "sbom.inventory",
+    label: "Inventory an SBOM",
+    description:
+      "Parses an operator-supplied CycloneDX or SPDX JSON document, normalises components, and records dependency observations. No network access.",
+    blastRadius: "read_only_local",
+    reachesNetwork: false,
+    maxSwordTierRank: 0,
+    defaultRateLimitPerHour: 24,
+    schema: z.object({
+      format: z.enum(["auto", "cyclonedx", "spdx"]).default("auto"),
+      documentName: z.string().min(1).max(300),
+      content: z.string().min(2).max(2_000_000),
+    }),
+  },
+  {
+    id: "sbom.compare",
+    label: "Compare two SBOM snapshots",
+    description:
+      "Parses two operator-supplied SBOM snapshots and reports added, removed, and version-changed components. No network access.",
+    blastRadius: "read_only_local",
+    reachesNetwork: false,
+    maxSwordTierRank: 0,
+    defaultRateLimitPerHour: 24,
+    schema: z.object({
+      format: z.enum(["auto", "cyclonedx", "spdx"]).default("auto"),
+      baselineName: z.string().min(1).max(300),
+      baselineContent: z.string().min(2).max(2_000_000),
+      currentName: z.string().min(1).max(300),
+      currentContent: z.string().min(2).max(2_000_000),
+    }),
+  },
+  {
+    id: "intelligence.enrich_cve",
+    label: "Enrich a CVE with public security intelligence",
+    description:
+      "Correlates one CVE across fixed read-only public intelligence providers. It sends no request to the authorised target and cannot widen target scope.",
+    blastRadius: "read_only_remote",
+    reachesNetwork: true,
+    maxSwordTierRank: 0,
+    defaultRateLimitPerHour: 60,
+    schema: z.object({
+      cve: z
+        .string()
+        .trim()
+        .toUpperCase()
+        .regex(/^CVE-\d{4}-\d{4,}$/i, "Expected a CVE identifier such as CVE-2024-12345"),
+    }),
+  },
+  {
     id: "signature.scan_text",
     label: "Scan supplied text against inert signatures",
     description:
@@ -68,6 +117,37 @@ export const OPERATIONS: readonly OperationDefinition[] = [
     schema: z.object({
       subject: z.string().min(1).max(200),
       content: z.string().min(1).max(200_000),
+    }),
+  },
+  {
+    id: "remediation.plan",
+    label: "Plan remediation for a finding",
+    description:
+      "Builds and records a bounded remediation plan for an existing finding on the authorised target. Planning does not execute changes.",
+    blastRadius: "none",
+    reachesNetwork: false,
+    maxSwordTierRank: 0,
+    defaultRateLimitPerHour: 120,
+    schema: z.object({
+      findingId: z.string().uuid(),
+      owner: z.string().min(2).max(200),
+      targetDate: z.string().max(40).optional().default(""),
+      notes: z.string().max(2000).optional().default(""),
+    }),
+  },
+  {
+    id: "remediation.mark_ready_for_retest",
+    label: "Mark remediation ready for retest",
+    description:
+      "Records change evidence and moves an existing remediation to ready-for-retest. It does not mark the finding fixed or verified.",
+    blastRadius: "none",
+    reachesNetwork: false,
+    maxSwordTierRank: 0,
+    defaultRateLimitPerHour: 120,
+    schema: z.object({
+      findingId: z.string().uuid(),
+      changeSummary: z.string().min(12).max(4000),
+      evidenceReference: z.string().min(3).max(1000),
     }),
   },
   {

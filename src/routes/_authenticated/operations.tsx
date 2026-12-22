@@ -107,7 +107,17 @@ function OperationsPage() {
               event.preventDefault();
               const form = new FormData(event.currentTarget);
               const parameters: Record<string, unknown> = {};
-              if (operation.id === "inventory.dependencies") {
+              if (operation.id === "sbom.inventory") {
+                parameters['format'] = String(form.get("format"));
+                parameters['documentName'] = String(form.get("documentName"));
+                parameters['content'] = String(form.get("content"));
+              } else if (operation.id === "sbom.compare") {
+                parameters['format'] = String(form.get("format"));
+                parameters['baselineName'] = String(form.get("baselineName"));
+                parameters['baselineContent'] = String(form.get("baselineContent"));
+                parameters['currentName'] = String(form.get("currentName"));
+                parameters['currentContent'] = String(form.get("currentContent"));
+              } else if (operation.id === "inventory.dependencies") {
                 parameters['manifestPath'] = String(form.get("manifestPath"));
                 parameters['manifestContent'] = String(form.get("manifestContent"));
                 parameters['ecosystem'] = String(form.get("ecosystem"));
@@ -115,9 +125,20 @@ function OperationsPage() {
                 parameters['ecosystem'] = String(form.get("ecosystem"));
                 parameters['packageName'] = String(form.get("packageName"));
                 parameters['packageVersion'] = String(form.get("packageVersion"));
+              } else if (operation.id === "intelligence.enrich_cve") {
+                parameters['cve'] = String(form.get("cve"));
               } else if (operation.id === "signature.scan_text") {
                 parameters['subject'] = String(form.get("subject"));
                 parameters['content'] = String(form.get("content"));
+              } else if (operation.id === "remediation.plan") {
+                parameters['findingId'] = String(form.get("findingId"));
+                parameters['owner'] = String(form.get("owner"));
+                parameters['targetDate'] = String(form.get("targetDate") ?? "");
+                parameters['notes'] = String(form.get("notes") ?? "");
+              } else if (operation.id === "remediation.mark_ready_for_retest") {
+                parameters['findingId'] = String(form.get("findingId"));
+                parameters['changeSummary'] = String(form.get("changeSummary"));
+                parameters['evidenceReference'] = String(form.get("evidenceReference"));
               } else {
                 parameters['title'] = String(form.get("title"));
                 parameters['observation'] = String(form.get("observation"));
@@ -143,6 +164,44 @@ function OperationsPage() {
                 ))}
               </select>
             </Field>
+
+            {operation.id === "sbom.inventory" ? (
+              <>
+                <Field label="Format">
+                  <select name="format" className={inputClass}>
+                    {["auto", "cyclonedx", "spdx"].map((format) => <option key={format}>{format}</option>)}
+                  </select>
+                </Field>
+                <Field label="Document name">
+                  <input name="documentName" required placeholder="bom.json" className={inputClass} />
+                </Field>
+                <Field label="SBOM JSON">
+                  <textarea name="content" required rows={12} className={`${inputClass} font-mono text-xs`} />
+                </Field>
+              </>
+            ) : null}
+
+            {operation.id === "sbom.compare" ? (
+              <>
+                <Field label="Format">
+                  <select name="format" className={inputClass}>
+                    {["auto", "cyclonedx", "spdx"].map((format) => <option key={format}>{format}</option>)}
+                  </select>
+                </Field>
+                <Field label="Baseline name">
+                  <input name="baselineName" required placeholder="bom-before.json" className={inputClass} />
+                </Field>
+                <Field label="Baseline SBOM JSON">
+                  <textarea name="baselineContent" required rows={8} className={`${inputClass} font-mono text-xs`} />
+                </Field>
+                <Field label="Current name">
+                  <input name="currentName" required placeholder="bom-current.json" className={inputClass} />
+                </Field>
+                <Field label="Current SBOM JSON">
+                  <textarea name="currentContent" required rows={8} className={`${inputClass} font-mono text-xs`} />
+                </Field>
+              </>
+            ) : null}
 
             {operation.id === "inventory.dependencies" ? (
               <>
@@ -180,6 +239,17 @@ function OperationsPage() {
               </>
             ) : null}
 
+            {operation.id === "intelligence.enrich_cve" ? (
+              <>
+                <Field label="CVE identifier">
+                  <input name="cve" required placeholder="CVE-2024-12345" className={inputClass} />
+                </Field>
+                <p className="rounded-sm border border-dashed border-border p-3 text-xs leading-relaxed text-muted-foreground">
+                  Read-only correlation across registered public intelligence providers. No request is sent to the target.
+                </p>
+              </>
+            ) : null}
+
             {operation.id === "signature.scan_text" ? (
               <>
                 <Field label="Subject">
@@ -188,6 +258,51 @@ function OperationsPage() {
                 <Field label="Text to inspect">
                   <textarea name="content" required rows={8} className={`${inputClass} font-mono text-xs`} />
                 </Field>
+              </>
+            ) : null}
+
+            {operation.id === "remediation.plan" ? (
+              <>
+                <Field label="Finding ID">
+                  <input name="findingId" required placeholder="UUID of an existing finding" className={inputClass} />
+                </Field>
+                <Field label="Owner">
+                  <input name="owner" required placeholder="security-team" className={inputClass} />
+                </Field>
+                <Field label="Target date">
+                  <input name="targetDate" placeholder="2026-10-01" className={inputClass} />
+                </Field>
+                <Field label="Notes">
+                  <textarea name="notes" rows={4} className={inputClass} />
+                </Field>
+              </>
+            ) : null}
+
+            {operation.id === "remediation.mark_ready_for_retest" ? (
+              <>
+                <Field label="Finding ID">
+                  <input name="findingId" required placeholder="UUID of an existing finding" className={inputClass} />
+                </Field>
+                <Field label="Change summary">
+                  <textarea
+                    name="changeSummary"
+                    required
+                    rows={5}
+                    placeholder="Describe exactly what changed."
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="Evidence reference">
+                  <input
+                    name="evidenceReference"
+                    required
+                    placeholder="commit, deployment, ticket, change record..."
+                    className={inputClass}
+                  />
+                </Field>
+                <p className="rounded-sm border border-dashed border-border p-3 text-xs leading-relaxed text-muted-foreground">
+                  This only records readiness for retest. It cannot mark a finding verified.
+                </p>
               </>
             ) : null}
 

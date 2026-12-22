@@ -105,6 +105,33 @@ describe("the operation catalogue stays bounded", () => {
       expect(findOperation(operation.id)).toBeDefined();
     }
   });
+
+  it("keeps SBOM operations local and fixed-shape", () => {
+    const inventory = findOperation("sbom.inventory");
+    const compare = findOperation("sbom.compare");
+    expect(inventory?.reachesNetwork).toBe(false);
+    expect(compare?.reachesNetwork).toBe(false);
+    expect(inventory?.blastRadius).toBe("read_only_local");
+    expect(compare?.blastRadius).toBe("read_only_local");
+    expect(inventory?.schema.safeParse({ format: "auto", documentName: "bom.json", content: "{}" }).success).toBe(true);
+    expect(compare?.schema.safeParse({
+      format: "auto",
+      baselineName: "before.json",
+      baselineContent: "{}",
+      currentName: "after.json",
+      currentContent: "{}",
+    }).success).toBe(true);
+  });
+
+  it("keeps CVE enrichment fixed-shape and read-only", () => {
+    const operation = findOperation("intelligence.enrich_cve");
+    expect(operation).toBeDefined();
+    expect(operation?.blastRadius).toBe("read_only_remote");
+    expect(operation?.maxSwordTierRank).toBe(0);
+    expect(operation?.schema.safeParse({ cve: "CVE-2024-12345" }).success).toBe(true);
+    expect(operation?.schema.safeParse({ cve: "not-a-cve" }).success).toBe(false);
+  });
+
 });
 
 describe("output is bounded and says when it was cut", () => {

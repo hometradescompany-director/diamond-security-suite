@@ -12,6 +12,9 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { admit, boundOutput } from "@/modules/command-broker/broker";
+import { assessPriority, enrichCve } from "@/modules/intelligence";
+import { buildRemediationPlan, canTransitionRemediation } from "@/modules/remediation";
+import { compareSboms, parseSbom } from "@/modules/sbom";
 import { rowToTarget } from "./authority.functions";
 
 const invokeSchema = z.object({
@@ -94,7 +97,67 @@ export const invokeOperation = createServerFn({ method: "POST" })
     const notes: string[] = [];
 
     try {
-      if (decision.operation.id === "inventory.dependencies") {
+      if (decision.operation.id === "sbom.inventory") {
+        const params = decision.parameters as {
+          format: "auto" | "cyclonedx" | "spdx";
+          documentName: string;
+          content: string;
+        };
+        const parsed = parseSbom(params.content, params.format);
+        if (parsed.components.length > 0) {
+          await context.supabase.from("dependency_observations").insert(
+            parsed.components.slice(0, 5000).map((component) => ({
+              target_id: decision.target.id,
+              ecosystem: component.ecosystem,
+              package_name: component.name,
+              package_version: component.version,
+              manifest_path: params.documentName,
+            })),
+          );
+        }
+        summary = `Normalised ${parsed.components.length} components from ${params.documentName} as ${parsed.format}.`;
+        notes.push(...parsed.warnings.slice(0, 20));
+        if (parsed.components.length > 5000) {
+          notes.push("Only the first 5,000 components were persisted in this bounded operation.");
+        }
+      } else if (decision.operation.id === "sbom.compare") {
+        const params = decision.parameters as {
+          format: "auto" | "cyclonedx" | "spdx";
+          baselineName: string;
+          baselineContent: string;
+          currentName: string;
+          currentContent: string;
+        };
+        const baseline = parseSbom(params.baselineContent, params.format);
+        const current = parseSbom(params.currentContent, params.format);
+        const drift = compareSboms(baseline, current);
+        const changes = drift.added.length + drift.removed.length + drift.changed.length;
+        summary = `SBOM drift: ${drift.added.length} added, ${drift.removed.length} removed, ${drift.changed.length} version-changed components.`;
+        notes.push(
+          ...drift.changed.slice(0, 25).map(
+            (item) => `${item.ecosystem}:${item.name} ${item.before} -> ${item.after}`,
+          ),
+        );
+        if (changes > 0) {
+          const { data: finding } = await context.supabase
+            .from("security_findings")
+            .insert({
+              target_id: decision.target.id,
+              title: `Software composition drift: ${params.baselineName} -> ${params.currentName}`,
+              standing: "observation",
+              severity: "info",
+              confidence: 0.8,
+              observation: summary,
+              remediation:
+                "Review added and version-changed components, then correlate relevant packages with public advisory intelligence.",
+              provenance: `sbom.compare on operator-supplied ${baseline.format}/${current.format} documents`,
+              created_by: context.userId,
+            })
+            .select("id")
+            .single();
+          if (finding) recordedFindings += 1;
+        }
+      } else if (decision.operation.id === "inventory.dependencies") {
         const params = decision.parameters as { manifestPath: string; manifestContent: string; ecosystem: string };
         const parsedDeps = parseManifest(params.manifestContent);
         if (parsedDeps.length === 0) {
@@ -181,6 +244,66 @@ export const invokeOperation = createServerFn({ method: "POST" })
               ? "The advisory source answered with no matching advisories for this exact version. That is an answer, not a guarantee."
               : `Recorded ${result.vulnerabilities.length} advisories and ${recordedFindings} findings.`;
         }
+      } else if (decision.operation.id === "intelligence.enrich_cve") {
+        const params = decision.parameters as { cve: string };
+        const bundle = await enrichCve(params.cve);
+        const providerResults = [
+          bundle.epss,
+          bundle.kev,
+          bundle.nvd,
+          bundle.github,
+        ] as const;
+
+        for (const provider of providerResults) {
+          if (!provider.ok) {
+            await context.supabase.from("typed_absences").insert({
+              subject: `intelligence:${bundle.cve}:${provider.source}`,
+              absence_kind: provider.kind,
+              note: provider.reason,
+            });
+            notes.push(`${provider.source}: unavailable (${provider.kind}).`);
+            continue;
+          }
+
+          await context.supabase.from("evidence_records").insert({
+            finding_id: null,
+            evidence_kind: "public_security_intelligence",
+            source: provider.source,
+            retrieved_at: provider.retrievedAt,
+            detail: {
+              cve: bundle.cve,
+              value: provider.value,
+              standing: provider.value === null ? "no_record_returned" : "provider_record_returned",
+            },
+          });
+        }
+
+        const epss = bundle.epss.ok ? bundle.epss.value : null;
+        const kev = bundle.kev.ok ? bundle.kev.value : null;
+        const nvd = bundle.nvd.ok ? bundle.nvd.value : null;
+        const github = bundle.github.ok ? bundle.github.value : null;
+        const available = providerResults.filter((provider) => provider.ok).length;
+        const priority = assessPriority({
+          cvssBaseScore: nvd?.cvssBaseScore ?? null,
+          epssProbability: epss?.epss ?? null,
+          epssPercentile: epss?.percentile ?? null,
+          knownExploited: Boolean(kev),
+          ransomwareObserved: kev?.knownRansomwareCampaignUse?.toLowerCase() === "known",
+        });
+
+        summary = [
+          `Enriched ${bundle.cve} from ${available}/4 configured intelligence providers.`,
+          `Defensive triage: ${priority.band} (${priority.score}/100).`,
+          kev ? "CISA KEV lists this CVE as known exploited." : "No CISA KEV record was returned.",
+          epss ? `EPSS probability ${(epss.epss * 100).toFixed(2)}% (percentile ${(epss.percentile * 100).toFixed(2)}%).` : "No EPSS record was returned.",
+          nvd?.cvssBaseScore !== null && nvd?.cvssBaseScore !== undefined
+            ? `NVD CVSS ${nvd.cvssBaseScore} ${nvd.cvssSeverity ?? ""}.`.trim()
+            : "No NVD CVSS score was returned.",
+          github ? `GitHub advisory ${github.ghsaId} corroborates the identifier.` : "No GitHub advisory record was returned.",
+        ].join(" ");
+
+        notes.push(...priority.reasons);
+        notes.push(priority.caveat);
       } else if (decision.operation.id === "signature.scan_text") {
         const params = decision.parameters as { subject: string; content: string };
         const hits = INERT_SIGNATURES.filter((sig) => params.content.includes(sig.needle));
@@ -207,6 +330,104 @@ export const invokeOperation = createServerFn({ method: "POST" })
             ? "No inert indicator matched. This checks a short literal list only and is not a malware verdict."
             : `Matched ${hits.length} inert indicator(s).`;
         notes.push("This operation performs literal string matching. It does not execute, unpack, or emulate anything.");
+      } else if (decision.operation.id === "remediation.plan") {
+        const params = decision.parameters as {
+          findingId: string;
+          owner: string;
+          targetDate?: string;
+          notes?: string;
+        };
+        const { data: finding } = await context.supabase
+          .from("security_findings")
+          .select("*")
+          .eq("id", params.findingId)
+          .eq("target_id", decision.target.id)
+          .maybeSingle();
+
+        if (!finding) {
+          throw new Error("Finding is not attached to this authorised target.");
+        }
+
+        const plan = buildRemediationPlan(
+          {
+            id: finding.id,
+            targetId: decision.target.id,
+            title: finding.title,
+            standing: finding.standing,
+            severity: finding.severity,
+            remediation: finding.remediation,
+            remediationState: finding.remediation_state,
+          },
+          {
+            owner: params.owner,
+            targetDate: params.targetDate ?? null,
+            notes: params.notes ?? null,
+          },
+        );
+
+        const transition = canTransitionRemediation(finding.remediation_state, "planned");
+        if (!transition.ok) throw new Error(transition.reason);
+
+        await context.supabase
+          .from("security_findings")
+          .update({ remediation_state: "planned", updated_at: new Date().toISOString() })
+          .eq("id", finding.id);
+
+        await context.supabase.from("evidence_records").insert({
+          finding_id: finding.id,
+          evidence_kind: "remediation_plan",
+          source: "Diamond remediation planner",
+          detail: plan,
+        });
+
+        summary = `Remediation plan recorded for '${finding.title}' with ${plan.steps.length} bounded steps.`;
+        notes.push(...plan.caveats);
+      } else if (decision.operation.id === "remediation.mark_ready_for_retest") {
+        const params = decision.parameters as {
+          findingId: string;
+          changeSummary: string;
+          evidenceReference: string;
+        };
+        const { data: finding } = await context.supabase
+          .from("security_findings")
+          .select("*")
+          .eq("id", params.findingId)
+          .eq("target_id", decision.target.id)
+          .maybeSingle();
+
+        if (!finding) {
+          throw new Error("Finding is not attached to this authorised target.");
+        }
+
+        const transition = canTransitionRemediation(
+          finding.remediation_state,
+          "ready_for_retest",
+          { hasChangeEvidence: true },
+        );
+        if (!transition.ok) throw new Error(transition.reason);
+
+        await context.supabase
+          .from("security_findings")
+          .update({
+            remediation_state: "ready_for_retest",
+            standing: finding.standing === "confirmed_vulnerability" ? "remediated" : finding.standing,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", finding.id);
+
+        await context.supabase.from("evidence_records").insert({
+          finding_id: finding.id,
+          evidence_kind: "remediation_change",
+          source: "operator-supplied change evidence",
+          detail: {
+            changeSummary: params.changeSummary,
+            evidenceReference: params.evidenceReference,
+            standing: "ready_for_retest",
+          },
+        });
+
+        summary = `Remediation for '${finding.title}' is recorded as ready for retest. It is not verified fixed.`;
+        notes.push("A recorded retest is still required before verification.");
       } else if (decision.operation.id === "posture.record_observation") {
         const params = decision.parameters as {
           title: string;
