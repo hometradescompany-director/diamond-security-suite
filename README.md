@@ -105,6 +105,7 @@ Authenticated network transport remains deliberately absent in this phase. See
 - [Tier doctrine](docs/tier-doctrine.md)
 - [Threat model](docs/threat-model.md)
 - [Emergency stop](docs/emergency-stop.md)
+- [Shieldwall ranks and competency genealogy](docs/shieldwall-ranks.md)
 - [Contribution rules](CONTRIBUTING.md)
 
 ## Development

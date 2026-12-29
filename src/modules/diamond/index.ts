@@ -73,3 +73,7 @@ export type {
   DiamondCapabilityRow,
   DiamondProgress,
 } from "./lib/implementation-receipt";
+
+// Shieldwall is a non-authorizing competency projection, not execution policy.
+export { SHIELDWALL_SCHEMA, SHIELD_RANKS, SHIELD_FORMATIONS, projectShieldRoster, reviewShieldNomination } from "./lib/shield-ranks";
+export type { ShieldRankId, ShieldFormationId, ShieldSeat, ShieldCompetencyEvidence, ShieldNomination, ShieldNominationReview } from "./lib/shield-ranks";
