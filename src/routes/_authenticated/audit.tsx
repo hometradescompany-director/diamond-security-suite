@@ -86,6 +86,48 @@ function AuditPage() {
       </section>
 
       <section className="mb-10">
+        <h2 className="mb-3 text-sm font-medium">Historical trust · Wayback anchors</h2>
+        <p className="mb-3 text-sm text-muted-foreground">
+          Requested time, archive-reported capture time and Diamond recording time are
+          separate. These declarations are not page verification or an authority decision.
+          This is a projection of the latest 50 Wayback receipts, not a complete historical census.
+        </p>
+        {data?.historicalTimelineState === "unavailable" ? (
+          <p className="text-sm text-muted-foreground">Receipt window unavailable.</p>
+        ) : null}
+        {data?.historicalTimelineState === "bounded" && data.historicalTimeline.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No historical anchors in this receipt window.</p>
+        ) : null}
+        <div className="space-y-2">
+          {(data?.historicalTimeline ?? []).map((anchor) => (
+            <article key={anchor.receiptRef} className="rounded-md border border-border bg-card p-4">
+              <p className="break-all font-mono text-xs text-primary">{anchor.receiptRef}</p>
+              <Standing value={anchor.standing} />
+              {"requestedAt" in anchor ? (
+                <>
+                  <p className="mt-2 break-all text-sm">{anchor.targetUrl}</p>
+                  <dl className="mt-2 grid gap-1 font-mono text-xs text-muted-foreground">
+                    <dt>Requested (UTC)</dt><dd>{anchor.requestedAt}</dd>
+                    <dt>Capture reported (UTC)</dt><dd>{anchor.capturedAt ?? "Not returned"}</dd>
+                    <dt>Recorded (UTC)</dt><dd>{anchor.observedAt}</dd>
+                    <dt>Offset from requested</dt>
+                    <dd>{anchor.offsetSeconds === null ? "Unknown" : `${anchor.offsetSeconds} seconds`}</dd>
+                  </dl>
+                  <p className="mt-2 break-all font-mono text-xs text-muted-foreground">
+                    Integrity digest {anchor.contentHash}
+                  </p>
+                </>
+              ) : (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  This receipt could not be verified against its stored content digest or schema.
+                </p>
+              )}
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="mb-10">
         <h2 className="mb-3 font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
           Receipts ({data?.receipts.length ?? 0})
         </h2>

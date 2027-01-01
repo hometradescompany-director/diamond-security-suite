@@ -1,0 +1,76 @@
+{
+  "schema": "DiamondHistoricalTrustImplementationWitness/v1",
+  "recordedAt": "2027-01-01T06:55:28.265864+00:00",
+  "sourceRepository": "hometradescompany-director/diamond-security-suite",
+  "sourceBaseCommit": "0e5d70723dee19c031b0b7cc40ca7fdd3ce30ccd",
+  "inheritedAtlasSource": "5a1c032e815b9a461cea79d0148fc37d863e2ad0",
+  "sourceDocumentation": "https://archive.org/help/wayback_api.php",
+  "scope": "Offline operator-supplied Wayback Availability metadata, exact approved root, existing broker, import receipt table and read-only timeline projection.",
+  "localVerification": {
+    "nodeVersion": "v24.24.0",
+    "runner": "Node native test runner; temporary resolver maps Vitest describe/it to node:test and extensionless relative TS imports. Assertions use node:assert/strict.",
+    "executed": 11,
+    "passed": 11,
+    "failed": 0,
+    "skipped": 0,
+    "fixtureReceiptIntegrityVerified": true,
+    "brokerAdmissionTestsAuthoredNotExecuted": 5,
+    "fullVitestTypecheckBuild": "pending GitHub CI; Bun/Vitest/TypeScript not installed in scratch"
+  },
+  "syntheticFixture": {
+    "fixtureOnly": true,
+    "witness": {
+      "contract": "DiamondHistoricalWitness/v1",
+      "source": "Internet Archive Wayback Availability API",
+      "sourceDocumentation": "https://archive.org/help/wayback_api.php",
+      "acquisition": "operator_supplied_metadata",
+      "transportStanding": "not_independently_retrieved",
+      "targetRef": "synthetic:example",
+      "targetUrl": "https://example.com/",
+      "recordedBy": "synthetic:operator",
+      "observedAt": "2027-01-01T04:00:00.000Z",
+      "requestedTimestamp": "20200101000000",
+      "requestedAt": "2020-01-01T00:00:00.000Z",
+      "sourceResponseSha256": "0a1aea5780beaeb53d4aa1d09adfd64de76c2bc79f0f6ff92f96dba4f5218c56",
+      "result": {
+        "present": true,
+        "value": {
+          "captureTimestamp": "20200101000100",
+          "capturedAt": "2020-01-01T00:01:00.000Z",
+          "replayUrl": "https://web.archive.org/web/20200101000100/https://example.com/",
+          "archiveReportedStatus": "200",
+          "relativeToRequested": "later",
+          "offsetSeconds": 60
+        },
+        "source": "Internet Archive Wayback Availability API",
+        "confidence": "declared",
+        "at": "2027-01-01T04:00:00.000Z"
+      },
+      "truthStanding": "declared_archive_metadata",
+      "grantsAuthority": false,
+      "verifiesPageContent": false
+    },
+    "contentHash": "8c8602cd637fa3f2eb82949b0d8705cf8215fb78c5038621d2a191f58d3c310d"
+  },
+  "changedFileSha256": {
+    "README.md": "f604cbd774b519a376f283af590b576ba422683d46b61a5ec570a4a1c376cd7e",
+    "src/modules/historical-trust/wayback.ts": "c3fd04f73e85cbfac74a8590290bc46132a70c66fefe4ed98e0e8ba9c6a4817c",
+    "src/modules/historical-trust/__tests__/wayback.test.ts": "ddf77fe4583effdfcd90657bc35ced296bc63bfece3eee99486f9c4078a05a95",
+    "src/modules/command-broker/__tests__/wayback-admission.test.ts": "5cba82dc7b6d64a2194dd7d90f9e9d8b1b266cd6af161bda7e46820e3470111e",
+    "src/modules/command-broker/operations.ts": "521ef5a9d541070fe8e8bf1ea22c02467d87d549615d513a86fa31bfa5816f4e",
+    "src/modules/command-broker/broker.ts": "ae0122c7b8faebe54414fa4350d4adbc55101c400397b8164a12c8f8ca2ecb1e",
+    "src/lib/broker.functions.ts": "167307fb423f1315b716df61d38c4c162fbdb10b23dda3c33eda75354e93a4b7",
+    "src/lib/authority.functions.ts": "dd1b29c254f0483877591f583156f64d0a4c1bb71b4fddfb1867361c62f1be2a",
+    "src/routes/_authenticated/audit.tsx": "9a0afb0ea5d49f03298cc53c038fd7f91a59e92a576d0e12534896bd301e70d7",
+    "src/routes/_authenticated/operations.tsx": "540ee391dd54767fde2d1e933e9476100eb37fe7ceb7f5c799055fbb6e21472c",
+    "docs/provenance/wayback-historical-trust.md": "ffcd7e0e120b685528e96ac9824f2d37959e75243a498a6c1252a4f8435e49c1"
+  },
+  "typedAbsences": [
+    "No live Wayback API lookup or content retrieval, no actual target examined.",
+    "No live database persistence or Atlas canonical Witness handoff.",
+    "No verification of historical page content, provider identity or claims.",
+    "No Lovable build or paid provider workload requested.",
+    "Existing hosted emergency-stop state and non-atomic rate enforcement are not commissioned by this change."
+  ],
+  "rollback": "Abandon the isolated branch or revert its additive commit; do not delete already recorded receipts."
+}

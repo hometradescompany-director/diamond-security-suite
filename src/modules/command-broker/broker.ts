@@ -14,11 +14,13 @@
 
 import { evaluateReachability, type AuthorisedTarget, type RefusalCode } from "../identity-and-authorisation/model";
 import { findOperation, type OperationDefinition } from "./operations";
+import { WAYBACK_IMPORT_OPERATION, waybackTargetAllowed } from "../historical-trust/wayback";
 
 export type BrokerRefusalCode =
   | RefusalCode
   | "operation_not_catalogued"
   | "parameters_rejected"
+  | "historical_scope_rejected"
   | "output_budget_exceeded"
   | "emergency_stop_engaged";
 
@@ -63,6 +65,17 @@ export function admit(request: BrokerRequest): BrokerDecision {
   const reachability = evaluateReachability(request.target, operation.id, request.now);
   if (!reachability.reachable) {
     return { admitted: false, code: reachability.code, reason: reachability.reason };
+  }
+
+  if (
+    operation.id === WAYBACK_IMPORT_OPERATION &&
+    !waybackTargetAllowed(reachability.target.kind, reachability.target.exactIdentifier)
+  ) {
+    return {
+      admitted: false,
+      code: "historical_scope_rejected",
+      reason: "Wayback import requires an accepted service registered as its exact canonical public site root.",
+    };
   }
 
   const limit = Math.min(reachability.target.rateLimitPerHour, operation.defaultRateLimitPerHour);

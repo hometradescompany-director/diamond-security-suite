@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { admit } from "../../modules/command-broker/broker";
+import { admit } from "../../../modules/command-broker/broker";
 import {
   ATLAS_DIAMOND_HANDOFF_CONTRACT,
   reviewAtlasDiamondHandoff,

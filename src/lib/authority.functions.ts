@@ -16,6 +16,7 @@ import {
   type TargetStatus,
 } from "@/modules/identity-and-authorisation/model";
 import { operationIds } from "@/modules/command-broker/operations";
+import { projectHistoricalTimeline } from "@/modules/historical-trust/wayback";
 
 type TargetRow = {
   id: string;
@@ -252,15 +253,24 @@ export const decideTarget = createServerFn({ method: "POST" })
 export const getAuditTrail = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const [events, receipts, invocations] = await Promise.all([
+    const [events, receipts, invocations, history] = await Promise.all([
       context.supabase.from("audit_events").select("*").order("occurred_at", { ascending: false }).limit(100),
       context.supabase.from("receipts").select("*").order("issued_at", { ascending: false }).limit(50),
       context.supabase.from("broker_invocations").select("*").order("invoked_at", { ascending: false }).limit(50),
+      context.supabase
+        .from("receipts")
+        .select("receipt_ref, receipt_kind, content_hash, detail")
+        .eq("receipt_kind", "import")
+        .like("receipt_ref", "WAYBACK-%")
+        .order("issued_at", { ascending: false })
+        .limit(50),
     ]);
     return {
       events: events.data ?? [],
       receipts: receipts.data ?? [],
       invocations: invocations.data ?? [],
+      historicalTimeline: await projectHistoricalTimeline(history.data ?? []),
+      historicalTimelineState: history.error ? "unavailable" : "bounded",
     };
   });
 
