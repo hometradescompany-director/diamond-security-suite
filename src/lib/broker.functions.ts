@@ -13,6 +13,12 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { admit, boundOutput } from "@/modules/command-broker/broker";
 import { rowToTarget } from "./authority.functions";
+import { type Json } from "@/integrations/supabase/types";
+import {
+  createHistoricalWitness,
+  WAYBACK_IMPORT_OPERATION,
+  type HistoricalWitnessEnvelope,
+} from "@/modules/historical-trust/wayback";
 
 const invokeSchema = z.object({
   targetId: z.string().uuid(),
@@ -49,7 +55,7 @@ export const invokeOperation = createServerFn({ method: "POST" })
     const now = new Date();
     const hourAgo = new Date(now.getTime() - 3_600_000).toISOString();
 
-    const [{ data: row }, { count }] = await Promise.all([
+    const [targetQuery, countQuery] = await Promise.all([
       context.supabase.from("authorised_targets").select("*").eq("id", data.targetId).maybeSingle(),
       context.supabase
         .from("broker_invocations")
@@ -58,6 +64,20 @@ export const invokeOperation = createServerFn({ method: "POST" })
         .gte("invoked_at", hourAgo),
     ]);
 
+    const row = targetQuery.data;
+    const count = countQuery.count;
+    // The new historical import must not assume that a failed authority/count
+    // lookup means an empty invocation history.
+    if (
+      data.operationId === WAYBACK_IMPORT_OPERATION &&
+      (targetQuery.error || countQuery.error || count === null)
+    ) {
+      return {
+        ok: false as const,
+        code: "authority_read_unconfirmed",
+        reason: "Historical import withheld: authority or invocation count could not be verified.",
+      };
+    }
     const target = row ? rowToTarget(row as never) : null;
 
     const decision = admit({
@@ -81,7 +101,7 @@ export const invokeOperation = createServerFn({ method: "POST" })
       await context.supabase.from("audit_events").insert({
         event_kind: "broker.refused",
         actor_user_id: context.userId,
-        subject: `${data.operationId}@${target?.exactIdentifier ?? "unregistered"}`,
+        subject: `${data.operationId}@${data.operationId === WAYBACK_IMPORT_OPERATION ? (target?.id ?? "unregistered") : (target?.exactIdentifier ?? "unregistered")}`,
         decision: decision.code,
         detail: { reason: decision.reason },
       });
@@ -92,6 +112,7 @@ export const invokeOperation = createServerFn({ method: "POST" })
     let summary = "";
     let recordedFindings = 0;
     const notes: string[] = [];
+    let historical: HistoricalWitnessEnvelope | null = null;
 
     try {
       if (decision.operation.id === "inventory.dependencies") {
@@ -207,6 +228,25 @@ export const invokeOperation = createServerFn({ method: "POST" })
             ? "No inert indicator matched. This checks a short literal list only and is not a malware verdict."
             : `Matched ${hits.length} inert indicator(s).`;
         notes.push("This operation performs literal string matching. It does not execute, unpack, or emulate anything.");
+      } else if (decision.operation.id === WAYBACK_IMPORT_OPERATION) {
+        const params = decision.parameters as { requestedTimestamp: string; metadataJson: string };
+        historical = await createHistoricalWitness({
+          targetRef: decision.target.id,
+          targetKind: decision.target.kind,
+          targetIdentifier: decision.target.exactIdentifier,
+          recordedBy: context.userId,
+          observedAt: now,
+          requestedTimestamp: params.requestedTimestamp,
+          metadataJson: params.metadataJson,
+        });
+        const result = historical.witness.result;
+        summary = result.present
+          ? `Imported declared archive metadata: capture ${result.value.capturedAt}, ${result.value.relativeToRequested} the requested time.`
+          : "Imported a typed archive absence. No conclusion about historical existence is justified.";
+        notes.push(
+          "Operator-supplied metadata; no independent archive retrieval or page-content verification.",
+          "This import grants no authority and does not alter trust or finding standing.",
+        );
       } else if (decision.operation.id === "posture.record_observation") {
         const params = decision.parameters as {
           title: string;
@@ -248,6 +288,77 @@ export const invokeOperation = createServerFn({ method: "POST" })
     }
 
     const bounded = boundOutput(summary);
+    if (historical) {
+      // Use the existing append-only import receipt table, not a new history store.
+      // Report partial/unconfirmed persistence honestly; there is no cross-table
+      // transaction in the existing client path.
+      const receiptRef = `WAYBACK-${crypto.randomUUID()}`;
+      let receiptAcknowledged = false;
+      try {
+        const saved = await context.supabase.from("receipts").insert({
+          receipt_kind: "import",
+          receipt_ref: receiptRef,
+          subject: `${WAYBACK_IMPORT_OPERATION}@${decision.target.exactIdentifier}`,
+          outcome: historical.witness.result.present ? "declared" : "status-unknown",
+          detail: JSON.parse(JSON.stringify(historical.witness)) as Json,
+          content_hash: historical.contentHash,
+          issued_by: context.userId,
+        }).select("id").single();
+        if (saved.error || !saved.data) {
+          return {
+            ok: false as const,
+            code: "historical_receipt_unconfirmed",
+            reason: `Receipt persistence not acknowledged for ${receiptRef}; inspect audit before retrying.`,
+          };
+        }
+        receiptAcknowledged = true;
+        const [invocation, audit] = await Promise.all([
+          context.supabase.from("broker_invocations").insert({
+            operation_id: decision.operation.id,
+            target_id: decision.target.id,
+            actor_user_id: context.userId,
+            parameters: {
+              requestedTimestamp: historical.witness.requestedTimestamp,
+              sourceResponseSha256: historical.witness.sourceResponseSha256,
+            },
+            outcome: "completed",
+            duration_ms: Date.now() - started,
+            output_bytes: bounded.bytes,
+          }),
+          context.supabase.from("audit_events").insert({
+            event_kind: "broker.completed",
+            actor_user_id: context.userId,
+            subject: `${WAYBACK_IMPORT_OPERATION}@${decision.target.exactIdentifier}`,
+            decision: "completed",
+            detail: {
+              receiptRef,
+              contentHash: historical.contentHash,
+              standing: historical.witness.truthStanding,
+            },
+          }),
+        ]);
+        if (invocation.error || audit.error) {
+          return {
+            ok: false as const,
+            code: "historical_receipt_partial",
+            reason: `${receiptRef} was acknowledged, but invocation/audit persistence was not fully acknowledged. Inspect the append-only trail before retrying.`,
+          };
+        }
+        return {
+          ok: true as const,
+          receiptRef,
+          summary: bounded.output,
+          notes,
+          findingsRecorded: 0,
+        };
+      } catch {
+        return {
+          ok: false as const,
+          code: receiptAcknowledged ? "historical_receipt_partial" : "historical_receipt_unconfirmed",
+          reason: `${receiptRef}: persistence acknowledgement incomplete. Inspect the trail before retrying.`,
+        };
+      }
+    }
     const receiptRef = `SCAN-${decision.operation.id}-${Date.now().toString(36).toUpperCase()}`;
 
     await context.supabase.from("broker_invocations").insert({

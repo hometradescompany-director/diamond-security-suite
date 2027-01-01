@@ -23,7 +23,7 @@ policy, and every use of it is marked on the receipt as bootstrap-assisted.
 | --- | --- |
 | Fail-closed authorised targets, expiry, revocation | implemented |
 | Separation of claimant and approver, evidenced decisions | implemented |
-| Fixed command broker — four catalogued operations | implemented |
+| Fixed command broker — five catalogued operations | implemented |
 | Append-only audit, receipts, invocation log | implemented, database-enforced |
 | Typed absences instead of silent gaps | implemented |
 | Tier gate: shield must out-rank sword | implemented |
@@ -38,6 +38,8 @@ There is no shell and no free-form command anywhere in the system. Only these ex
 - `advisory.lookup` — read-only query against a public advisory source.
 - `signature.scan_text` — matches operator-supplied text against inert, non-executing indicators.
 - `posture.record_observation` — records a human-supplied observation with declared confidence.
+- `history.wayback_import` — imports supplied Wayback Availability metadata for an accepted
+  exact public site root; does not retrieve pages or promote trust.
 
 Each has a typed parameter schema, a declared reach, a rate ceiling per target, and
 a hard output bound. Refusal happens before any work begins, and the refusal is recorded.
@@ -105,6 +107,7 @@ Authenticated network transport remains deliberately absent in this phase. See
 - [Tier doctrine](docs/tier-doctrine.md)
 - [Threat model](docs/threat-model.md)
 - [Emergency stop](docs/emergency-stop.md)
+- [Historical trust and Wayback Witness](docs/provenance/wayback-historical-trust.md)
 - [Contribution rules](CONTRIBUTING.md)
 
 ## Development

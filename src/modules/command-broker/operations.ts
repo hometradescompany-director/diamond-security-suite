@@ -8,6 +8,11 @@
  */
 
 import { z } from "zod";
+import {
+  MAX_WAYBACK_METADATA_BYTES,
+  WAYBACK_IMPORT_OPERATION,
+  waybackTimestamp,
+} from "../historical-trust/wayback";
 
 export type BlastRadius = "read_only_local" | "read_only_remote" | "synthetic_local" | "none";
 
@@ -86,6 +91,20 @@ export const OPERATIONS: readonly OperationDefinition[] = [
       confidence: z.number().min(0).max(1),
       remediation: z.string().max(4000).default(""),
     }),
+  },
+  {
+    id: WAYBACK_IMPORT_OPERATION,
+    label: "Import a Wayback historical anchor",
+    description:
+      "Imports supplied Wayback Availability JSON for an exactly authorised public site root. No network request, archived content, or trust promotion.",
+    blastRadius: "read_only_local",
+    reachesNetwork: false,
+    maxSwordTierRank: 0,
+    defaultRateLimitPerHour: 12,
+    schema: z.object({
+      requestedTimestamp: z.string().refine((value) => waybackTimestamp(value) !== null),
+      metadataJson: z.string().min(2).max(MAX_WAYBACK_METADATA_BYTES),
+    }).strict(),
   },
 ] as const;
 

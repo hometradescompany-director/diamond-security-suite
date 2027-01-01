@@ -9,6 +9,7 @@ import { Standing } from "@/components/standing";
 import { getAuthorityContext } from "@/lib/authority.functions";
 import { invokeOperation } from "@/lib/broker.functions";
 import { OPERATIONS } from "@/modules/command-broker/operations";
+import { WAYBACK_IMPORT_OPERATION } from "@/modules/historical-trust/wayback";
 
 export const Route = createFileRoute("/_authenticated/operations")({
   head: () => ({
@@ -52,7 +53,12 @@ function OperationsPage() {
         toast.success("Operation completed and receipted.");
       } else {
         setResult({ tone: "refused", text: `${outcome.code}: ${outcome.reason}` });
-        toast.error("Refused. The refusal is recorded.");
+        toast.error(
+          outcome.code === "authority_read_unconfirmed" ||
+            outcome.code.startsWith("historical_receipt_")
+            ? outcome.reason
+            : "Operation refused or failed; inspect the audit trail.",
+        );
       }
       void queryClient.invalidateQueries({ queryKey: ["audit"] });
       void queryClient.invalidateQueries({ queryKey: ["provenance"] });
@@ -118,6 +124,9 @@ function OperationsPage() {
               } else if (operation.id === "signature.scan_text") {
                 parameters['subject'] = String(form.get("subject"));
                 parameters['content'] = String(form.get("content"));
+              } else if (operation.id === WAYBACK_IMPORT_OPERATION) {
+                parameters["requestedTimestamp"] = String(form.get("requestedTimestamp"));
+                parameters["metadataJson"] = String(form.get("metadataJson"));
               } else {
                 parameters['title'] = String(form.get("title"));
                 parameters['observation'] = String(form.get("observation"));
@@ -188,6 +197,40 @@ function OperationsPage() {
                 <Field label="Text to inspect">
                   <textarea name="content" required rows={8} className={`${inputClass} font-mono text-xs`} />
                 </Field>
+              </>
+            ) : null}
+
+            {operation.id === WAYBACK_IMPORT_OPERATION ? (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  Choose an accepted service registered as an exact public site root (including
+                  the scheme and trailing slash). Paste only Wayback Availability metadata that
+                  you are authorised to retain. No page is opened or fetched.
+                </p>
+                <Field label="Requested UTC timestamp (YYYYMMDDhhmmss)">
+                  <input
+                    name="requestedTimestamp"
+                    required
+                    inputMode="numeric"
+                    pattern="[0-9]{14}"
+                    maxLength={14}
+                    placeholder="20200101000000"
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="Wayback Availability JSON">
+                  <textarea
+                    name="metadataJson"
+                    required
+                    rows={8}
+                    maxLength={16384}
+                    className={`${inputClass} font-mono text-xs`}
+                  />
+                </Field>
+                <p className="text-xs text-muted-foreground">
+                  A nearest capture may be earlier or later than the requested time. These
+                  imported records do not verify the page, establish absence or grant trust.
+                </p>
               </>
             ) : null}
 
